@@ -26,6 +26,28 @@
 
     <section class="versions">
 
+      <!-- v028 -->
+      <article class="ver acc-2">
+        <div class="ver-header">
+          <div>
+            <div class="ver-no">V028</div>
+            <div class="ver-tag">★ kinder edges + generated track names ★</div>
+          </div>
+          <a class="ver-play" href="v028/">▶ PLAY V028</a>
+        </div>
+        <div class="step">
+          <h3>PROMPT</h3>
+          <blockquote>The part that judges whether you explode hitting the sides is a little too keen, make it very slightly more tolerant. Also let's change the name of the levels to be a deterministicly random (like the tracks) from two lists of adjectives and places. If the name has already been chosen, chose another.</blockquote>
+          <h3>CHANGES</h3>
+          <ul>
+            <li><strong>Crash tolerance.</strong> The car's centre can now stray <strong>6 world units</strong> past the edge line before it counts as a wipeout (<code>CRASH_TOLERANCE</code>). It used to explode the instant it crossed. The edge field pushes at full strength out there, so a light graze gets shoved back onto the track. For scale, the track is 38 to 230 units from centre to edge</li>
+            <li><strong>Generated track names.</strong> Each name is an adjective plus a place, picked from two lists of 24 by <code>hash01</code> of the track number, the same way track seeds are made. Track N has the same name on every run: 01 is AMBER SUMMIT, 02 is LUNAR ARCADE, 03 is GOLDEN SKYWAY</li>
+            <li><strong>No repeats.</strong> Names are worked out in track order. If a pick matches a name an earlier track already has, it is re-rolled until it finds a free one, so the first 576 tracks all have different names</li>
+            <li>The old fixed list of 20 names is gone, including ROYGBIV for track 01</li>
+          </ul>
+        </div>
+      </article>
+
       <!-- v027 -->
       <article class="ver acc-3">
         <div class="ver-header">

@@ -32,24 +32,25 @@
 
     <section class="versions">
 
-      <!-- v028 (current) -->
-      <article class="ver acc-2">
+      <!-- v029 (current) -->
+      <article class="ver acc-4">
         <div class="ver-header">
           <div>
-            <div class="ver-no">V028</div>
-            <div class="ver-tag">★ kinder edges + generated track names ★</div>
+            <div class="ver-no">V029</div>
+            <div class="ver-tag">★ ghost of your fastest run + 8-unit edge margin ★</div>
           </div>
-          <a class="ver-play" href="v028/">▶ PLAY V028</a>
+          <a class="ver-play" href="v029/">▶ PLAY V029</a>
         </div>
         <div class="step">
           <h3>PROMPT</h3>
-          <blockquote>The part that judges whether you explode hitting the sides is a little too keen, make it very slightly more tolerant. Also let's change the name of the levels to be a deterministicly random (like the tracks) from two lists of adjectives and places. If the name has already been chosen, chose another.</blockquote>
+          <blockquote>Make it so the car can go 8 units over, it's still a bit strict. Let's also test out the concept of a "ghost" racer representing your fastest time, you should use sampling to establish this.</blockquote>
           <h3>CHANGES</h3>
           <ul>
-            <li><strong>Crash tolerance.</strong> The car's centre can now stray <strong>6 world units</strong> past the edge line before it counts as a wipeout (<code>CRASH_TOLERANCE</code>). It used to explode the instant it crossed. The edge field pushes at full strength out there, so a light graze gets shoved back onto the track. For scale, the track is 38 to 230 units from centre to edge</li>
-            <li><strong>Generated track names.</strong> Each name is an adjective plus a place, picked from two lists of 24 by <code>hash01</code> of the track number, the same way track seeds are made. Track N has the same name on every run: 01 is AMBER SUMMIT, 02 is LUNAR ARCADE, 03 is GOLDEN SKYWAY</li>
-            <li><strong>No repeats.</strong> Names are worked out in track order. If a pick matches a name an earlier track already has, it is re-rolled until it finds a free one, so the first 576 tracks all have different names</li>
-            <li>The old fixed list of 20 names is gone, including ROYGBIV for track 01</li>
+            <li><strong>Crash tolerance 6 → 8.</strong> The car's centre can now go 8 world units past the edge line before a wipeout</li>
+            <li><strong>Ghost recording.</strong> While you race, the game samples the car's position and heading <strong>15 times a second</strong> against a clock that starts with the track. Samples are interpolated to exact instants, so the recording is evenly spaced at any frame rate</li>
+            <li><strong>Fastest finish is kept per track.</strong> Cross the chequered flag faster than the stored time for that track number and your run replaces the ghost. It is saved in <code>localStorage</code> as <code>infiniracer.ghost.N</code>, rounded to whole units, which comes to roughly 45 KB for a three-minute run</li>
+            <li><strong>Playback.</strong> On later runs the ghost is drawn as a faint violet car outline, moved by the same clock and interpolated between samples. You only see one once you have finished that track at least once</li>
+            <li>The game samples positions and does not record inputs, because the simulation uses a variable timestep and replayed inputs would drift off course</li>
           </ul>
         </div>
       </article>
