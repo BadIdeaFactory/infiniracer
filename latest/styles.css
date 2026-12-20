@@ -420,3 +420,10 @@ body.touch .overlay .ctrls-touch {
   opacity: 0.85;
   text-shadow: 0 0 8px var(--amber);
 }
+
+/* Start-screen text on phones. The "3 STAGES …" line wraps onto two lines
+   on a narrow screen, so give it room between the lines (line-height has
+   no effect while it fits on one). The start prompt is a little larger on
+   touch devices. */
+.overlay .race-rules { line-height: 2.1; padding: 0 14px; }
+body.touch .overlay .hint { font-size: 15px; }

@@ -32,27 +32,23 @@
 
     <section class="versions">
 
-      <!-- v030 (current) -->
-      <article class="ver acc-1">
+      <!-- v031 (current) -->
+      <article class="ver acc-3">
         <div class="ver-header">
           <div>
-            <div class="ver-no">V030</div>
-            <div class="ver-tag">★ ghost = your best-score run + 10-unit edge margin ★</div>
+            <div class="ver-no">V031</div>
+            <div class="ver-tag">★ start screen: roomier rules text + bigger prompt on mobile ★</div>
           </div>
-          <a class="ver-play" href="v030/">▶ PLAY V030</a>
+          <a class="ver-play" href="v031/">▶ PLAY V031</a>
         </div>
         <div class="step">
           <h3>PROMPT</h3>
-          <blockquote>ok no need to complete a track to show the ghost - it should just represent your highest course - increase the crash tolerance to 10 units
-
-(follow-up, on what "highest course" meant) i meant highest score</blockquote>
+          <blockquote>the text on the start screen where it starts "3 stages..." needs bigger line height when it overflows onto two lines on mobile. Also make "PRESS ANY KEY..." a little larger on mobile.</blockquote>
           <h3>CHANGES</h3>
           <ul>
-            <li><strong>Crash tolerance 8 → 10.</strong> The car's centre can now go 10 world units past the edge line before a wipeout</li>
-            <li><strong>The ghost is now the run that set your best score</strong> (the BST number). In v029 it was the fastest finish on each track, so you had to finish a track before a ghost appeared</li>
-            <li><strong>No finish needed.</strong> If a run beats your best score at any point, the whole run becomes the ghost when it ends, whether that is a wipeout, a time-out or closing the tab. On the track where that run crashed, the ghost stops at the crash point and disappears</li>
-            <li><strong>One recording per track.</strong> A run that reached track 03 leaves ghosts on tracks 01, 02 and 03. If a later best run ends on track 01, the old ghosts for 02 and 03 are removed</li>
-            <li>Ghosts saved by v029 are ignored. A best score from before this version has no ghost, so one appears the first time you beat it</li>
+            <li><strong>"3 STAGES …" line.</strong> Line height is now 2.1, so the lines no longer run into each other when the text wraps on a narrow screen. It also has 14 px of side padding. Nothing changes while the text fits on one line</li>
+            <li><strong>"PRESS ANY KEY TO BEGIN"</strong> goes from 12 px to 15 px on touch devices. Desktop keeps 12 px</li>
+            <li>CSS only – no game code changed</li>
           </ul>
         </div>
       </article>
