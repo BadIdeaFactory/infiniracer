@@ -427,3 +427,31 @@ body.touch .overlay .ctrls-touch {
    touch devices. */
 .overlay .race-rules { line-height: 2.1; padding: 0 14px; }
 body.touch .overlay .hint { font-size: 15px; }
+
+/* Start screen on a phone held upright. The default layout is a compact
+   stack in the middle of the screen, which on a tall narrow screen clips
+   the title at both sides and leaves the top and bottom thirds empty.
+   Here the title stacks on two lines at full width, the text is larger,
+   and the blocks spread over the whole height. */
+@media (max-width: 520px) and (orientation: portrait) {
+  .overlay {
+    justify-content: space-between;
+    padding: 7vh 18px 9vh;
+  }
+  .overlay .title {
+    font-size: 19vw;
+    line-height: 1.02;
+    letter-spacing: 0.1em;
+  }
+  .overlay .title .g1,
+  .overlay .title .g2 { display: block; margin-left: 0; }
+  .overlay .sub { margin-top: 2.2vh; font-size: 13px; }
+  .overlay .ctrls { margin: 0; font-size: 14px; }
+  body.touch .overlay .ctrls-touch { font-size: 13px; letter-spacing: 0.22em; line-height: 2; }
+  .overlay .pickup-hint { width: 100%; }
+  .overlay .pickup-label { font-size: 12px; }
+  .overlay .pickup-desc { font-size: 19px; }
+  .overlay .race-rules { margin-top: 0; padding: 0; font-size: 10px; letter-spacing: 0.2em; line-height: 2.2; }
+  .overlay .hint { margin-top: 0; font-size: 16px; letter-spacing: 0.25em; line-height: 1.8; }
+  body.touch .overlay .hint { font-size: 16px; }
+}
