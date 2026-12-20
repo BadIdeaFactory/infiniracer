@@ -32,25 +32,27 @@
 
     <section class="versions">
 
-      <!-- v029 (current) -->
-      <article class="ver acc-4">
+      <!-- v030 (current) -->
+      <article class="ver acc-1">
         <div class="ver-header">
           <div>
-            <div class="ver-no">V029</div>
-            <div class="ver-tag">★ ghost of your fastest run + 8-unit edge margin ★</div>
+            <div class="ver-no">V030</div>
+            <div class="ver-tag">★ ghost = your best-score run + 10-unit edge margin ★</div>
           </div>
-          <a class="ver-play" href="v029/">▶ PLAY V029</a>
+          <a class="ver-play" href="v030/">▶ PLAY V030</a>
         </div>
         <div class="step">
           <h3>PROMPT</h3>
-          <blockquote>Make it so the car can go 8 units over, it's still a bit strict. Let's also test out the concept of a "ghost" racer representing your fastest time, you should use sampling to establish this.</blockquote>
+          <blockquote>ok no need to complete a track to show the ghost - it should just represent your highest course - increase the crash tolerance to 10 units
+
+(follow-up, on what "highest course" meant) i meant highest score</blockquote>
           <h3>CHANGES</h3>
           <ul>
-            <li><strong>Crash tolerance 6 → 8.</strong> The car's centre can now go 8 world units past the edge line before a wipeout</li>
-            <li><strong>Ghost recording.</strong> While you race, the game samples the car's position and heading <strong>15 times a second</strong> against a clock that starts with the track. Samples are interpolated to exact instants, so the recording is evenly spaced at any frame rate</li>
-            <li><strong>Fastest finish is kept per track.</strong> Cross the chequered flag faster than the stored time for that track number and your run replaces the ghost. It is saved in <code>localStorage</code> as <code>infiniracer.ghost.N</code>, rounded to whole units, which comes to roughly 45 KB for a three-minute run</li>
-            <li><strong>Playback.</strong> On later runs the ghost is drawn as a faint violet car outline, moved by the same clock and interpolated between samples. You only see one once you have finished that track at least once</li>
-            <li>The game samples positions and does not record inputs, because the simulation uses a variable timestep and replayed inputs would drift off course</li>
+            <li><strong>Crash tolerance 8 → 10.</strong> The car's centre can now go 10 world units past the edge line before a wipeout</li>
+            <li><strong>The ghost is now the run that set your best score</strong> (the BST number). In v029 it was the fastest finish on each track, so you had to finish a track before a ghost appeared</li>
+            <li><strong>No finish needed.</strong> If a run beats your best score at any point, the whole run becomes the ghost when it ends, whether that is a wipeout, a time-out or closing the tab. On the track where that run crashed, the ghost stops at the crash point and disappears</li>
+            <li><strong>One recording per track.</strong> A run that reached track 03 leaves ghosts on tracks 01, 02 and 03. If a later best run ends on track 01, the old ghosts for 02 and 03 are removed</li>
+            <li>Ghosts saved by v029 are ignored. A best score from before this version has no ghost, so one appears the first time you beat it</li>
           </ul>
         </div>
       </article>

@@ -415,7 +415,7 @@
   // Crash tolerance: the car's centre may stray this many world units past
   // the edge line before it counts as a wipeout. The edge field pushes at
   // full strength out there, so a light graze gets shoved back in.
-  const CRASH_TOLERANCE = 8;
+  const CRASH_TOLERANCE = 10;
   const BOOST_REPEL_MUL = 3.0;
   const BOOST_DURATION  = 5.0; // seconds
   // Drift (brake-while-steering at speed): car keeps motion direction
@@ -548,29 +548,33 @@
   }
 
   // ───────────────────────────────────────────────────────────── ghost
-  // A "ghost" is a replay of your fastest finish on a track. While you race
-  // we sample the car's position + heading GHOST_HZ times a second against
-  // a clock that starts with the track (ghost.t). Cross the chequered flag
-  // faster than the stored ghost for that track number and your samples
-  // replace it. On later runs the stored samples are played back against
-  // the same clock and drawn as a faint car.
+  // The "ghost" is a replay of the run that set your best score (the BST
+  // number). While you race we sample the car's position + heading GHOST_HZ
+  // times a second against a clock that starts with each track (ghost.t).
+  // A run covers every track from track 1 to wherever it ended, so the ghost
+  // is stored as one recording per track number. If a run beats the best
+  // score at any point, its recordings replace the stored ghost when the run
+  // ends — whether that's a wipeout, a time-out or the tab closing. The run
+  // doesn't have to finish a track: on a track where the best run crashed,
+  // the ghost simply stops at the spot where it crashed.
   //
   // We sample positions rather than record inputs because the sim uses a
   // variable timestep: replayed inputs would drift apart within seconds.
   // World coordinates are safe to store because every track starts the car
   // at (0, 0) and is rebuilt from the same seed each time.
   const GHOST_HZ      = 15;
-  const GHOST_MAX     = GHOST_HZ * 300;   // hard cap on samples (5 minutes)
-  const GHOST_VERSION = 1;                // bump if track generation changes
+  const GHOST_MAX     = GHOST_HZ * 300;   // hard cap on samples per track (5 minutes)
+  const GHOST_VERSION = 2;                // bump if track generation or the format changes
   const ghostKey = (n) => "infiniracer.ghost." + n;
-  const ghostMem = new Map();             // trackNum → ghost (also covers no-storage)
+  const ghostMem = new Map();             // trackNum → stored ghost (also covers no-storage)
   const ghost = {
     t: 0,            // sim seconds since this track started (stops at the flag)
-    rec: [],         // this run's samples: x, y, heading × 1000, flat
+    rec: [],         // this track's samples: x, y, heading × 1000, flat
     recNext: 0,      // clock time of the next sample to take
     pt: 0, px: 0, py: 0, ph: 0,   // previous frame's state, for interpolation
-    best: null,      // stored ghost for this track: { time, d: [...] } or null
-    newBest: false,  // this finish beat (or set) the stored time
+    best: null,      // stored ghost for this track: { d: [...] } or null
+    runRecs: new Map(),   // this run's recordings so far: trackNum → samples
+    runSetBest: false,    // this run has beaten the best score at some point
   };
   function loadGhost(n) {
     if (ghostMem.has(n)) return ghostMem.get(n);
@@ -578,19 +582,12 @@
     try {
       const o = JSON.parse(localStorage.getItem(ghostKey(n)) || "null");
       if (o && o.v === GHOST_VERSION && o.hz === GHOST_HZ
-          && typeof o.time === "number" && Array.isArray(o.d) && o.d.length >= 6) {
-        g = { time: o.time, d: o.d };
+          && Array.isArray(o.d) && o.d.length >= 6) {
+        g = { d: o.d };
       }
     } catch {}
     ghostMem.set(n, g);
     return g;
-  }
-  function saveGhost(n, g) {
-    ghostMem.set(n, g);
-    try {
-      localStorage.setItem(ghostKey(n),
-        JSON.stringify({ v: GHOST_VERSION, hz: GHOST_HZ, time: g.time, d: g.d }));
-    } catch {}
   }
   // Called whenever a track (re)starts.
   function ghostStartTrack() {
@@ -599,7 +596,7 @@
     ghost.recNext = 0;
     ghost.pt = 0; ghost.px = car.x; ghost.py = car.y; ghost.ph = car.heading;
     ghost.best = loadGhost(race.trackNum);
-    ghost.newBest = false;
+    ghost.runRecs.set(race.trackNum, ghost.rec);
   }
   // Called once per sim step, before the car moves. Takes any samples that
   // fall due, interpolated to the exact sample instant so the recording is
@@ -617,13 +614,40 @@
     ghost.pt = ghost.t; ghost.px = car.x; ghost.py = car.y; ghost.ph = car.heading;
     ghost.t += dt;
   }
-  // Called at the chequered flag. Keeps this run if it's the fastest so far.
+  // Called at the chequered flag: close this track's recording on the line.
   function ghostFinish() {
     ghost.rec.push(Math.round(car.x), Math.round(car.y), Math.round(car.heading * 1000));
-    if (!ghost.best || ghost.t < ghost.best.time) {
-      saveGhost(race.trackNum, { time: ghost.t, d: ghost.rec });
-      ghost.newBest = true;
+  }
+  // Called when a run ends (and when the page is hidden, in case the tab is
+  // closed mid-run). If this run set the best score, its recordings become
+  // the stored ghost, and ghosts for tracks it never reached are removed.
+  function ghostCommitRun() {
+    if (!ghost.runSetBest) return;
+    let last = 0;
+    for (const [n, d] of ghost.runRecs) {
+      if (d.length < 6) continue;
+      // Copy, so a recording still in progress can't change the stored one.
+      const g = { d: d.slice() };
+      ghostMem.set(n, g);
+      try {
+        localStorage.setItem(ghostKey(n),
+          JSON.stringify({ v: GHOST_VERSION, hz: GHOST_HZ, d: g.d }));
+      } catch {}
+      if (n > last) last = n;
     }
+    for (let n = last + 1; n < last + 500; n++) {
+      const inMem = !!ghostMem.get(n);
+      let inStore = false;
+      try { inStore = localStorage.getItem(ghostKey(n)) !== null; } catch {}
+      if (!inMem && !inStore) break;
+      ghostMem.set(n, null);
+      try { localStorage.removeItem(ghostKey(n)); } catch {}
+    }
+  }
+  // Called after a failed run has been committed, before track 1 restarts.
+  function ghostNewRun() {
+    ghost.runRecs.clear();
+    ghost.runSetBest = false;
   }
   // Where the stored ghost is at the current clock time, or null if there
   // is no ghost or it has already finished.
@@ -654,6 +678,7 @@
   // not every frame. Per-frame writes were a measurable chunk of updateHUD.
   setInterval(saveBestScore, 3000);
   window.addEventListener("pagehide", saveBestScore);
+  window.addEventListener("pagehide", ghostCommitRun);
 
   // Find closest segment around an estimated index for cheap iteration.
   let lastSegIdx = 0;
@@ -839,6 +864,7 @@
           if (race.finalScore > bestScore) {
             bestScore = race.finalScore;
             bestScoreDirty = true;
+            ghost.runSetBest = true;
           }
         }
       }
@@ -993,6 +1019,8 @@
 
   // Full failure reset — crash or time-out. Back to track 1, score wiped.
   function commitReset() {
+    ghostCommitRun();
+    ghostNewRun();
     runScoreAccum = 0;
     race.trackNum = 1;
     race.trackName = trackNameFor(1);
@@ -1278,7 +1306,7 @@
       }
     }
 
-    // ── Ghost: your fastest finish on this track, replayed as a faint
+    // ── Ghost: your best-scoring run on this track, replayed as a faint
     // violet car outline. Its world position goes through the camera like
     // everything else; its heading is drawn relative to ours because the
     // camera keeps our own car pointing up.
@@ -2032,6 +2060,7 @@
     if (score > bestScore) {
       bestScore = score;
       bestScoreDirty = true;
+      ghost.runSetBest = true;
     }
     const bstFloor = Math.floor(bestScore);
     if (bstFloor !== _hudBst) {
