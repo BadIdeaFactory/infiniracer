@@ -32,24 +32,25 @@
 
     <section class="versions">
 
-      <!-- v042 (current) -->
-      <article class="ver acc-1">
+      <!-- v043 (current) -->
+      <article class="ver acc-3">
         <div class="ver-header">
           <div>
-            <div class="ver-no">V042</div>
-            <div class="ver-tag">★ synth power-up for the pickup + a crash that lingers ★</div>
+            <div class="ver-no">V043</div>
+            <div class="ver-tag">★ lower, quieter pickup + a more 8-bit crash ★</div>
           </div>
-          <a class="ver-play" href="v042/">▶ PLAY V042</a>
+          <a class="ver-play" href="v043/">▶ PLAY V043</a>
         </div>
         <div class="step">
           <h3>PROMPT</h3>
-          <blockquote>make the pickup sound less zelda and more tron and the explosion sound less abrupt with more sustain / retain</blockquote>
+          <blockquote>ok make the pickup sound slightly lower and slightly quiter and the explosion sound a bit more 8-bit</blockquote>
           <h3>CHANGES</h3>
           <ul>
-            <li><strong>Pickup is now an analogue-synth power-up.</strong> Detuned sawtooth oscillators swoop up an octave from D2 to D3 and are joined by the fifth above, making a bare power chord with no major third. A resonant low-pass filter sweeps open and slowly closes over 1.4 seconds. The bright rising arpeggio from v041 is gone</li>
-            <li><strong>Crash is softer at the start.</strong> Each ring's boom now swells in over about 30 ms and is less bright. In v041 it hit in 5 ms</li>
-            <li><strong>Crash lasts longer.</strong> Each ring's sound rings on for about twice as long as the ring is on screen. The rumble and a new low drone on D and A hold most of their level and take 3.6 seconds to die away, which carries past the end of the animation into the restart. In v041 everything was gone in about two seconds</li>
-            <li>The five booms are less distinct than before, because softer starts blur into each other</li>
+            <li><strong>Pickup a tone lower.</strong> The swoop now runs C2 to C3 with G above it, down from D and A. C and G are both in the hum's scale. The filter sweep is a little darker to match</li>
+            <li><strong>Pickup quieter</strong>, at about three quarters of its v042 level</li>
+            <li><strong>Crash noise is 8-bit style.</strong> The smooth white noise is replaced by coarse noise like an old console's noise channel: each value is held for a dozen samples and rounded to 16 levels. It plays back slower and slower in steps, so the hiss drops in pitch</li>
+            <li><strong>Crash thumps are square waves</strong> whose pitch falls in 12 audible steps. They were sine waves with a smooth glide</li>
+            <li>The soft start, the long tail and the low triangle-wave drone from v042 are unchanged</li>
           </ul>
         </div>
       </article>

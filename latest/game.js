@@ -2234,11 +2234,20 @@
     audio.sfx = ac.createGain();
     audio.sfx.gain.value = 1;
     audio.sfx.connect(ac.destination);
-    // Two seconds of white noise, reused by the crash sound.
-    audio.noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+    // "8-bit" noise for the crash, in the manner of an old console's noise
+    // channel: each random value is held for a dozen samples instead of
+    // changing every sample (a low sample rate, which gives the gritty,
+    // pitched hiss) and is rounded to 16 levels (4-bit, which adds the
+    // crunch).
+    audio.crush = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
     {
-      const d = audio.noise.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const d = audio.crush.getChannelData(0);
+      const HOLD = Math.max(1, Math.round(ac.sampleRate / 3700));
+      let v = 0;
+      for (let i = 0; i < d.length; i++) {
+        if (i % HOLD === 0) v = Math.round((Math.random() * 2 - 1) * 7.5) / 7.5;
+        d[i] = v;
+      }
     }
     // Shield pad: a soft D major chord (A3, D4, F#4) that is always running
     // but silent; updateAudio fades it in while the shield is active.
@@ -2310,8 +2319,8 @@
 
   // Shield pickup: an analogue-synth "power up" in the style of early-80s
   // computer-world film scores. Two slightly detuned sawtooth oscillators
-  // an octave apart swoop up from D2 to D3 (the glide between notes is the
-  // signature of that sound) and are joined by the fifth above, A3, making
+  // an octave apart swoop up from C2 to C3 (the glide between notes is the
+  // signature of that sound) and are joined by the fifth above, G3, making
   // a bare, hollow power chord with no major third in it. All of it runs
   // through a resonant low-pass filter that sweeps open and then slowly
   // closes, which gives the "wow" of the tone. It rings for about 1.4 s.
@@ -2323,22 +2332,22 @@
     lp.type = "lowpass";
     lp.Q.value = 9;
     lp.frequency.setValueAtTime(260, t0);
-    lp.frequency.exponentialRampToValueAtTime(3400, t0 + 0.24);
-    lp.frequency.exponentialRampToValueAtTime(520, t0 + LEN);
+    lp.frequency.exponentialRampToValueAtTime(3000, t0 + 0.24);
+    lp.frequency.exponentialRampToValueAtTime(460, t0 + LEN);
     const out = ac.createGain();
     out.gain.setValueAtTime(0, t0);
-    out.gain.linearRampToValueAtTime(0.13, t0 + 0.03);
-    out.gain.setValueAtTime(0.13, t0 + 0.45);
+    out.gain.linearRampToValueAtTime(0.10, t0 + 0.03);
+    out.gain.setValueAtTime(0.10, t0 + 0.45);
     out.gain.exponentialRampToValueAtTime(0.0005, t0 + LEN);
     lp.connect(out);
     out.connect(audio.sfx);
     // [start Hz, end Hz, detune cents, level, delay before it enters]
     const VOICES = [
-      [ 73.42, 146.83, -9, 1.00, 0.00],   // D2 → D3
-      [ 73.42, 146.83,  9, 1.00, 0.00],
-      [146.83, 293.66,  5, 0.55, 0.00],   // D3 → D4
-      [220.00, 220.00, -6, 0.60, 0.16],   // A3 joins once the swoop lands
-      [440.00, 440.00,  7, 0.25, 0.22],   // A4
+      [ 65.41, 130.81, -9, 1.00, 0.00],   // C2 → C3
+      [ 65.41, 130.81,  9, 1.00, 0.00],
+      [130.81, 261.63,  5, 0.55, 0.00],   // C3 → C4
+      [196.00, 196.00, -6, 0.60, 0.16],   // G3 joins once the swoop lands
+      [392.00, 392.00,  7, 0.25, 0.22],   // G4
     ];
     for (const [f0, f1, cents, level, delay] of VOICES) {
       const t = t0 + delay;
@@ -2357,16 +2366,22 @@
     }
   }
 
-  // Crash: one swell per shockwave ring, with a long tail. The explosion
-  // animation sends out five rings at set moments in its first half second
-  // (white, yellow, amber, red, cyan); each ring gets a thump (a sine
-  // dropping in pitch) and a wash of noise that swells in when the ring
-  // starts and rings on well after the ring has gone. Later rings are
-  // smaller, so their swells are quieter and duller. Underneath, a low
-  // rumble and a deep two-note drone hang on for about three and a half
-  // seconds — past the end of the animation and into the restart — so the
-  // crash dies away rather than stopping. The explosion clock runs in real
-  // time, the same as the audio clock, so the two stay together.
+  // Crash: one swell per shockwave ring, with a long tail, voiced like an
+  // 8-bit console. The explosion animation sends out five rings at set
+  // moments in its first half second (white, yellow, amber, red, cyan);
+  // each ring gets a thump and a wash of noise that swell in when the ring
+  // starts and ring on well after the ring has gone. Later rings are
+  // smaller, so their swells are quieter and duller.
+  //
+  // The 8-bit character comes from three things: the thump is a square
+  // wave, not a smooth sine; pitches fall in audible stair-steps instead of
+  // gliding; and the noise is the coarse, low-resolution kind (see
+  // audio.crush) played back slower and slower so its hiss drops in pitch.
+  // Underneath, a rumble and a deep triangle-wave drone hang on for about
+  // three and a half seconds — past the end of the animation and into the
+  // restart — so the crash dies away rather than stopping. The explosion
+  // clock runs in real time, the same as the audio clock, so the two stay
+  // together.
   const CRASH_TAIL = 3.6;      // seconds the rumble + drone take to die away
   function sfxCrash() {
     if (!sfxReady()) return;
@@ -2379,12 +2394,17 @@
       // Thump.
       const osc = ac.createOscillator();
       const og = ac.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(64 + 70 * k, t);
-      osc.frequency.exponentialRampToValueAtTime(34, t + 0.6 * sw.dur);
+      osc.type = "square";
+      // Pitch falls from f0 to 34 Hz in 12 steps rather than a smooth glide.
+      {
+        const f0 = 64 + 70 * k, STEPS = 12, span = 0.7 * sw.dur;
+        for (let n = 0; n <= STEPS; n++) {
+          osc.frequency.setValueAtTime(f0 * Math.pow(34 / f0, n / STEPS), t + span * n / STEPS);
+        }
+      }
       og.gain.setValueAtTime(0, t);
-      og.gain.linearRampToValueAtTime(0.27 * k, t + 0.025);
-      og.gain.exponentialRampToValueAtTime(0.27 * k * 0.08, t + hold);
+      og.gain.linearRampToValueAtTime(0.13 * k, t + 0.025);
+      og.gain.exponentialRampToValueAtTime(0.13 * k * 0.08, t + hold);
       og.gain.linearRampToValueAtTime(0, t + hold + 0.3);
       osc.connect(og);
       og.connect(audio.sfx);
@@ -2394,11 +2414,18 @@
       const src = ac.createBufferSource();
       const lp = ac.createBiquadFilter();
       const ng = ac.createGain();
-      src.buffer = audio.noise;
+      src.buffer = audio.crush;
       src.loop = true;
+      // Playback slows in 8 steps, so the hiss steps down in pitch.
+      {
+        const r0 = 0.55 + 0.75 * k, STEPS = 8;
+        for (let n = 0; n <= STEPS; n++) {
+          src.playbackRate.setValueAtTime(r0 * Math.pow(0.12 / r0, n / STEPS), t + hold * n / STEPS);
+        }
+      }
       lp.type = "lowpass";
-      lp.frequency.setValueAtTime(700 + 2600 * k, t);
-      lp.frequency.exponentialRampToValueAtTime(150, t + hold);
+      lp.frequency.setValueAtTime(1800 + 4200 * k, t);
+      lp.frequency.exponentialRampToValueAtTime(500, t + hold);
       ng.gain.setValueAtTime(0, t);
       ng.gain.linearRampToValueAtTime(0.13 * k, t + 0.03);
       ng.gain.exponentialRampToValueAtTime(0.13 * k * 0.08, t + hold);
@@ -2414,10 +2441,11 @@
       const src = ac.createBufferSource();
       const lp = ac.createBiquadFilter();
       const g = ac.createGain();
-      src.buffer = audio.noise;
+      src.buffer = audio.crush;
       src.loop = true;
+      src.playbackRate.value = 0.1;      // slowed right down: a coarse, grainy rumble
       lp.type = "lowpass";
-      lp.frequency.value = 130;
+      lp.frequency.value = 420;
       g.gain.setValueAtTime(0, t0);
       // Envelopes here fall to about an eighth of their level over the
       // tail and only then fade to nothing, so the sound stays present
