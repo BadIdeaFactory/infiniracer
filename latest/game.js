@@ -2139,18 +2139,18 @@
   // ───────────────────────────────────────────────────────────── sound
   // Electric-motor hum made with the Web Audio API — no audio files.
   //
-  // The hum is a three-note chord plus a quiet sub-bass an octave under its
-  // lowest note. Notes come from a major pentatonic scale (A B C# E F#),
-  // where any combination sounds pleasant together. Speed picks how far up
+  // The hum is a three-note chord, with its lowest note doubled. Notes come
+  // from a major pentatonic scale (A B C# E F#), where any combination
+  // sounds pleasant together. Speed picks how far up
   // the scale the chord sits: 0 → MAX_SPEED covers 13 scale steps, about
   // two and a half octaves, so the chord climbs as you accelerate and falls as
   // you brake. The pitch slides smoothly from one step's notes to the
   // next rather than jumping, like the rising whine of an electric motor.
-  const HUM_BASE_HZ   = 110;                 // A2 — lowest chord note at standstill
+  const HUM_BASE_HZ   = 27.5;                // A0 — lowest chord note at standstill
   const HUM_SCALE     = [0, 2, 4, 7, 9];     // major pentatonic, in semitones
   const HUM_STEPS     = 13;                  // scale steps across the speed range
   const HUM_CHORD     = [0, 2, 4];           // chord = every other scale note
-  const HUM_VOLUME    = 0.16;                // master level at full speed
+  const HUM_VOLUME    = 0.22;                // master level at full speed
   const humFreq = (k) =>
     HUM_BASE_HZ * Math.pow(2, (12 * Math.floor(k / 5) + HUM_SCALE[k % 5]) / 12);
   const audio = { ctx: null, master: null, filter: null, voices: [] };
@@ -2175,15 +2175,18 @@
     audio.filter.Q.value = 0.7;
     audio.filter.connect(audio.master);
     audio.master.connect(ac.destination);
-    // [chord slot (-1 = sub-bass), waveform, level, detune in cents]. The
-    // paired, slightly detuned oscillators beat slowly against each other,
-    // which is what makes it a hum rather than a flat tone.
+    // [chord slot (-1 = doubles the lowest note), waveform, level, detune
+    // in cents]. The paired, slightly detuned oscillators beat slowly
+    // against each other, which is what makes it a hum rather than a flat
+    // tone. The notes are very low (27 Hz at standstill), below what small
+    // speakers can reproduce, so the sawtooth and triangle voices matter:
+    // their overtones are what you actually hear on a phone.
     const VOICES = [
-      [-1, "sine",     0.50,  0],
+      [-1, "sine",     0.45,  0],
       [ 0, "triangle", 0.42, -5],
-      [ 0, "sawtooth", 0.10,  6],
-      [ 1, "triangle", 0.26,  4],
-      [ 2, "sine",     0.20, -4],
+      [ 0, "sawtooth", 0.22,  6],
+      [ 1, "triangle", 0.28,  4],
+      [ 2, "triangle", 0.20, -4],
     ];
     for (const [slot, type, level, cents] of VOICES) {
       const osc = ac.createOscillator();
@@ -2195,6 +2198,20 @@
       g.connect(audio.filter);
       osc.start();
       audio.voices.push({ osc, slot, cents });
+    }
+    // Cassette "wow and flutter": a worn tape deck never runs at a perfectly
+    // steady speed, so everything on the tape drifts in pitch together.
+    // Three slow oscillators (LFOs) bend the detune of every voice at once:
+    // two at unrelated slow rates for the wandering wow, one faster and
+    // shallower for the flutter. [rate in Hz, depth in cents]
+    for (const [hz, cents] of [[0.47, 16], [1.13, 8], [6.9, 3.5]]) {
+      const lfo = ac.createOscillator();
+      const depth = ac.createGain();
+      lfo.frequency.value = hz;
+      depth.gain.value = cents;
+      lfo.connect(depth);
+      for (const v of audio.voices) depth.connect(v.osc.detune);
+      lfo.start();
     }
     if (ac.state === "suspended") ac.resume().catch(() => {});
   }
@@ -2226,9 +2243,22 @@
       const c  = v.slot < 0 ? 0 : HUM_CHORD[v.slot];
       const lo = Math.log2(humFreq(k + c)), hi = Math.log2(humFreq(k + 1 + c));
       let f = Math.pow(2, lo + (hi - lo) * e);
-      if (v.slot < 0) f /= 2;   // sub-bass sits an octave under the lowest note
       v.osc.frequency.setTargetAtTime(f, now, 0.04);
     }
+    // Tape sag: now and then the "tape" drags for about half a second and
+    // the pitch dips by up to a third of a semitone before recovering. Time
+    // is cut into 3.7 s slots; roughly one in three has a dip.
+    {
+      const slot = Math.floor(now / 3.7);
+      const sf   = (now / 3.7 - slot) * 3.7;          // seconds into the slot
+      let sag = 0;
+      if (hash01(slot * 5.31 + 2.2) < 0.34 && sf < 0.55) {
+        const b = Math.sin(Math.PI * sf / 0.55);
+        sag = -(14 + 20 * hash01(slot * 1.7 + 9.4)) * b * b;
+      }
+      for (const v of audio.voices) v.osc.detune.setTargetAtTime(v.cents + sag, now, 0.03);
+    }
+
     audio.filter.frequency.setTargetAtTime(380 + 2600 * ratio * ratio + 500 * ratio, now, 0.1);
 
     // Silent on the start screen and during the crash; otherwise a quiet
