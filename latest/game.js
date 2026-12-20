@@ -2157,13 +2157,21 @@
   const HUM_CHORD     = [0, 2, 4];           // chord = every other scale note
   const HUM_VOLUME    = 0.22;                // master level at full speed
   // Edge scrape: when the car is close to (or over) a track edge, one more
-  // note fades in — a high harmonic of the chord's lowest note. Being a
-  // true harmonic it locks in with the chord rather than clashing. As the
-  // car gets closer to the edge the note shifts up the harmonic series:
-  // 8th harmonic (three octaves up), then the 9th, 10th and 12th (a tone, a
-  // major third and a fifth above that). It also follows the chord as the
-  // speed changes, and gets louder the closer the car is to the edge.
-  const EDGE_HARMONICS = [8, 9, 10, 12];
+  // note fades in — a harmonic of the chord's lowest note, so it locks in
+  // with the chord rather than clashing. As the car gets closer to the edge
+  // the note shifts up: 4th harmonic (two octaves up), then a tone, a major
+  // third and a fifth above that (4.5 is the 9th harmonic dropped an
+  // octave). It follows the chord as the speed changes.
+  //
+  // The note pulses in time with the field spikes — the lines that shoot
+  // inward from the hot edge. Each spike's length follows
+  // sin(phase × 7 + segment × 0.55), so the sound uses the same wave, read
+  // at the car's own position on the track: it throbs with the spike right
+  // beside the car. At a standstill that is about once a second; the wave
+  // is laid out along the track, so the faster you pass the spikes the
+  // faster they (and the note) pulse.
+  const EDGE_HARMONICS = [4, 4.5, 5, 6];
+  const EDGE_PULSE_FLOOR = 0.15;             // level at the bottom of each pulse (0..1)
   const EDGE_START    = 0.25;                // edge proximity (0..1) where it begins
   const EDGE_LEVEL    = 0.5;                 // level at the very edge
   const humFreq = (k) => {
@@ -2297,7 +2305,11 @@
         const hIdx = Math.min(EDGE_HARMONICS.length - 1,
                               Math.floor(scrape * EDGE_HARMONICS.length));
         f *= EDGE_HARMONICS[hIdx];
-        v.gain.gain.setTargetAtTime(EDGE_LEVEL * Math.sqrt(scrape), now, 0.06);
+        // Same wave as the spike beside the car (see render: `pulse`).
+        const info  = _frameTrackInfo || (_frameTrackInfo = carTrackInfo());
+        const wave  = 0.5 + 0.5 * Math.sin(phase * 7 + info.idx * 0.55);
+        const pulse = EDGE_PULSE_FLOOR + (1 - EDGE_PULSE_FLOOR) * wave;
+        v.gain.gain.setTargetAtTime(EDGE_LEVEL * Math.sqrt(scrape) * pulse, now, 0.02);
         v.osc.frequency.setTargetAtTime(f, now, 0.07);
         continue;
       }
