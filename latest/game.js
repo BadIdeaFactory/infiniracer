@@ -2144,8 +2144,8 @@
   // where any combination sounds pleasant together. Speed picks how far up
   // the scale the chord sits: 0 → MAX_SPEED covers 13 scale steps, about
   // two and a half octaves, so the chord climbs as you accelerate and falls as
-  // you brake. Within each step the pitch also bends up slightly, which
-  // gives the continuous rising whine of an electric motor between notes.
+  // you brake. The pitch slides smoothly from one step's notes to the
+  // next rather than jumping, like the rising whine of an electric motor.
   const HUM_BASE_HZ   = 110;                 // A2 — lowest chord note at standstill
   const HUM_SCALE     = [0, 2, 4, 7, 9];     // major pentatonic, in semitones
   const HUM_STEPS     = 13;                  // scale steps across the speed range
@@ -2153,7 +2153,7 @@
   const HUM_VOLUME    = 0.16;                // master level at full speed
   const humFreq = (k) =>
     HUM_BASE_HZ * Math.pow(2, (12 * Math.floor(k / 5) + HUM_SCALE[k % 5]) / 12);
-  const audio = { ctx: null, master: null, filter: null, voices: [], step: -1 };
+  const audio = { ctx: null, master: null, filter: null, voices: [] };
 
   function audioWake() {
     if (audio.ctx) {
@@ -2196,7 +2196,6 @@
       osc.start();
       audio.voices.push({ osc, slot, cents });
     }
-    audio.step = -1;
     if (ac.state === "suspended") ac.resume().catch(() => {});
   }
 
@@ -2215,20 +2214,21 @@
     const now = ac.currentTime;
     const ratio = Math.max(0, Math.min(1, car.speed / MAX_SPEED));
     const pos = ratio * (HUM_STEPS - 1);
-    // A little stickiness so the chord doesn't flutter between two notes
-    // when the speed sits right on a boundary.
-    let step = audio.step;
-    if (step < 0 || pos > step + 1.1 || pos < step - 0.1) step = Math.floor(pos);
-    step = Math.max(0, Math.min(HUM_STEPS - 1, step));
-    const bend = Math.max(-10, Math.min(45, (pos - step) * 35));   // cents
-    if (step !== audio.step) {
-      audio.step = step;
-      for (const v of audio.voices) {
-        const f = v.slot < 0 ? humFreq(step) / 2 : humFreq(step + HUM_CHORD[v.slot]);
-        v.osc.frequency.setTargetAtTime(f, now, 0.07);
-      }
+    // Slide, don't step: every voice glides continuously from its note at
+    // one scale step to its note at the next as the speed moves between
+    // them. The glide is eased (smoothstep) so the chord lingers a little
+    // near each in-tune position and moves quickest halfway between.
+    // Interpolating in octaves (log2) keeps the slide even to the ear.
+    const k = Math.min(HUM_STEPS - 2, Math.floor(pos));
+    const t = Math.min(1, pos - k);
+    const e = t * t * (3 - 2 * t);
+    for (const v of audio.voices) {
+      const c  = v.slot < 0 ? 0 : HUM_CHORD[v.slot];
+      const lo = Math.log2(humFreq(k + c)), hi = Math.log2(humFreq(k + 1 + c));
+      let f = Math.pow(2, lo + (hi - lo) * e);
+      if (v.slot < 0) f /= 2;   // sub-bass sits an octave under the lowest note
+      v.osc.frequency.setTargetAtTime(f, now, 0.04);
     }
-    for (const v of audio.voices) v.osc.detune.setTargetAtTime(v.cents + bend, now, 0.05);
     audio.filter.frequency.setTargetAtTime(380 + 2600 * ratio * ratio + 500 * ratio, now, 0.1);
 
     // Silent on the start screen and during the crash; otherwise a quiet

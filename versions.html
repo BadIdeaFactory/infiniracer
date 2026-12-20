@@ -26,6 +26,29 @@
 
     <section class="versions">
 
+      <!-- v034 -->
+      <article class="ver acc-1">
+        <div class="ver-header">
+          <div>
+            <div class="ver-no">V034</div>
+            <div class="ver-tag">★ sound: an electric hum that climbs with speed ★</div>
+          </div>
+          <a class="ver-play" href="v034/">▶ PLAY V034</a>
+        </div>
+        <div class="step">
+          <h3>PROMPT</h3>
+          <blockquote>ok let's add some sound using the web audio api. make the car hum like an ev, use different notes that combine pleasantly, the notes should correspond to speed so the notes get higher the faster you go</blockquote>
+          <h3>CHANGES</h3>
+          <ul>
+            <li><strong>Motor hum made with the Web Audio API.</strong> Five oscillators and a low-pass filter, with no audio files</li>
+            <li><strong>A three-note chord plus a sub-bass.</strong> Notes come from the A major pentatonic scale (A B C# E F#), where any combination sounds pleasant. The chord uses every other note of the scale, and pairs of slightly detuned oscillators beat against each other to make it hum</li>
+            <li><strong>Speed sets the pitch.</strong> Zero to top speed covers 13 scale steps, about two and a half octaves: A2 C#3 F#3 at a standstill, B3 E4 A4 at half speed, C#5 F#5 B5 flat out. Within each step the pitch bends up slightly, for the rising whine of an electric motor</li>
+            <li><strong>Speed also sets the tone and volume.</strong> The filter opens as you go faster, and the hum swells with speed and a little more under throttle</li>
+            <li>Sound starts with the first key press or tap, is silent on the start screen and during a crash, and stops when the tab is in the background. There is no mute control yet</li>
+          </ul>
+        </div>
+      </article>
+
       <!-- v033 -->
       <article class="ver acc-4">
         <div class="ver-header">
