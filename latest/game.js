@@ -2140,7 +2140,7 @@
   // Electric-motor hum made with the Web Audio API — no audio files.
   //
   // The hum is a three-note chord, with its lowest note doubled. Notes come
-  // from the A Mixolydian scale (A B C# D E F# G — a major scale with a
+  // from the D Mixolydian scale (D E F# G A B C — a major scale with a
   // flattened seventh, which gives it a slightly bluesy, unresolved colour).
   // The chord is every other note of the scale, so it is always one of the
   // scale's own triads. Speed picks how far up the scale the chord sits:
@@ -2151,17 +2151,19 @@
   //
   // Sound is OFF until the player turns it on with the SND button (top
   // right). The choice is remembered for next time.
-  const HUM_BASE_HZ   = 27.5;                // A0 — lowest chord note at standstill
+  const HUM_BASE_HZ   = 36.71;               // D1 — lowest chord note at standstill
   const HUM_SCALE     = [0, 2, 4, 5, 7, 9, 10];   // Mixolydian, in semitones
   const HUM_STEPS     = 9;                   // scale steps across the speed range
   const HUM_CHORD     = [0, 2, 4];           // chord = every other scale note
   const HUM_VOLUME    = 0.22;                // master level at full speed
   // Edge scrape: when the car is close to (or over) a track edge, one more
-  // note fades in — the 6th harmonic of the chord's lowest note, which is
-  // the fifth two octaves above it. Being a true harmonic it locks in with
-  // the chord rather than clashing. It follows the chord as the speed
-  // changes and gets louder the closer the car is to the edge.
-  const EDGE_HARMONIC = 6;
+  // note fades in — a high harmonic of the chord's lowest note. Being a
+  // true harmonic it locks in with the chord rather than clashing. As the
+  // car gets closer to the edge the note shifts up the harmonic series:
+  // 8th harmonic (three octaves up), then the 9th, 10th and 12th (a tone, a
+  // major third and a fifth above that). It also follows the chord as the
+  // speed changes, and gets louder the closer the car is to the edge.
+  const EDGE_HARMONICS = [8, 9, 10, 12];
   const EDGE_START    = 0.25;                // edge proximity (0..1) where it begins
   const EDGE_LEVEL    = 0.5;                 // level at the very edge
   const humFreq = (k) => {
@@ -2289,8 +2291,15 @@
       const lo = Math.log2(humFreq(k + c)), hi = Math.log2(humFreq(k + 1 + c));
       let f = Math.pow(2, lo + (hi - lo) * e);
       if (v.slot === -2) {
-        f *= EDGE_HARMONIC;
-        v.gain.gain.setTargetAtTime(EDGE_LEVEL * scrape * scrape, now, 0.06);
+        // Pick the harmonic from how deep into the edge field we are; the
+        // glide below turns each change into a quick upward (or downward)
+        // slide rather than a jump.
+        const hIdx = Math.min(EDGE_HARMONICS.length - 1,
+                              Math.floor(scrape * EDGE_HARMONICS.length));
+        f *= EDGE_HARMONICS[hIdx];
+        v.gain.gain.setTargetAtTime(EDGE_LEVEL * Math.sqrt(scrape), now, 0.06);
+        v.osc.frequency.setTargetAtTime(f, now, 0.07);
+        continue;
       }
       v.osc.frequency.setTargetAtTime(f, now, 0.04);
     }
