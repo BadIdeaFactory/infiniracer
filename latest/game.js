@@ -35,6 +35,9 @@
   let started = false;
 
   function startIfNeeded() {
+    // Browsers only allow sound after a key press or tap, so the audio is
+    // set up (or woken) from here — every start path is a user gesture.
+    audioWake();
     if (!started) {
       started = true;
       overlay.classList.add("hidden");
@@ -2133,6 +2136,110 @@
   let last = performance.now();
   let trimAccum = 0;
   let fpsAccum = 0, fpsCount = 0;
+  // ───────────────────────────────────────────────────────────── sound
+  // Electric-motor hum made with the Web Audio API — no audio files.
+  //
+  // The hum is a three-note chord plus a quiet sub-bass an octave under its
+  // lowest note. Notes come from a major pentatonic scale (A B C# E F#),
+  // where any combination sounds pleasant together. Speed picks how far up
+  // the scale the chord sits: 0 → MAX_SPEED covers 13 scale steps, about
+  // two and a half octaves, so the chord climbs as you accelerate and falls as
+  // you brake. Within each step the pitch also bends up slightly, which
+  // gives the continuous rising whine of an electric motor between notes.
+  const HUM_BASE_HZ   = 110;                 // A2 — lowest chord note at standstill
+  const HUM_SCALE     = [0, 2, 4, 7, 9];     // major pentatonic, in semitones
+  const HUM_STEPS     = 13;                  // scale steps across the speed range
+  const HUM_CHORD     = [0, 2, 4];           // chord = every other scale note
+  const HUM_VOLUME    = 0.16;                // master level at full speed
+  const humFreq = (k) =>
+    HUM_BASE_HZ * Math.pow(2, (12 * Math.floor(k / 5) + HUM_SCALE[k % 5]) / 12);
+  const audio = { ctx: null, master: null, filter: null, voices: [], step: -1 };
+
+  function audioWake() {
+    if (audio.ctx) {
+      if (audio.ctx.state === "suspended") audio.ctx.resume().catch(() => {});
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    let ac;
+    try { ac = new AC(); } catch { return; }
+    audio.ctx = ac;
+    audio.master = ac.createGain();
+    audio.master.gain.value = 0;
+    // Low-pass filter: closed down at low speed for a soft hum, opening up
+    // with speed so the motor gets brighter as it spins faster.
+    audio.filter = ac.createBiquadFilter();
+    audio.filter.type = "lowpass";
+    audio.filter.frequency.value = 400;
+    audio.filter.Q.value = 0.7;
+    audio.filter.connect(audio.master);
+    audio.master.connect(ac.destination);
+    // [chord slot (-1 = sub-bass), waveform, level, detune in cents]. The
+    // paired, slightly detuned oscillators beat slowly against each other,
+    // which is what makes it a hum rather than a flat tone.
+    const VOICES = [
+      [-1, "sine",     0.50,  0],
+      [ 0, "triangle", 0.42, -5],
+      [ 0, "sawtooth", 0.10,  6],
+      [ 1, "triangle", 0.26,  4],
+      [ 2, "sine",     0.20, -4],
+    ];
+    for (const [slot, type, level, cents] of VOICES) {
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = type;
+      osc.detune.value = cents;
+      g.gain.value = level;
+      osc.connect(g);
+      g.connect(audio.filter);
+      osc.start();
+      audio.voices.push({ osc, slot, cents });
+    }
+    audio.step = -1;
+    if (ac.state === "suspended") ac.resume().catch(() => {});
+  }
+
+  // On phones a touch only counts as a "user gesture" for sound when the
+  // finger lifts, so wake the audio on those events too (the start tap
+  // itself arrives as pointerdown, which is too early there).
+  for (const ev of ["pointerup", "touchend", "click"]) {
+    window.addEventListener(ev, audioWake, { passive: true });
+  }
+
+  // Called every frame: retune the chord to the current speed and set the
+  // volume. All changes glide (setTargetAtTime) so nothing clicks.
+  function updateAudio() {
+    const ac = audio.ctx;
+    if (!ac || ac.state !== "running") return;
+    const now = ac.currentTime;
+    const ratio = Math.max(0, Math.min(1, car.speed / MAX_SPEED));
+    const pos = ratio * (HUM_STEPS - 1);
+    // A little stickiness so the chord doesn't flutter between two notes
+    // when the speed sits right on a boundary.
+    let step = audio.step;
+    if (step < 0 || pos > step + 1.1 || pos < step - 0.1) step = Math.floor(pos);
+    step = Math.max(0, Math.min(HUM_STEPS - 1, step));
+    const bend = Math.max(-10, Math.min(45, (pos - step) * 35));   // cents
+    if (step !== audio.step) {
+      audio.step = step;
+      for (const v of audio.voices) {
+        const f = v.slot < 0 ? humFreq(step) / 2 : humFreq(step + HUM_CHORD[v.slot]);
+        v.osc.frequency.setTargetAtTime(f, now, 0.07);
+      }
+    }
+    for (const v of audio.voices) v.osc.detune.setTargetAtTime(v.cents + bend, now, 0.05);
+    audio.filter.frequency.setTargetAtTime(380 + 2600 * ratio * ratio + 500 * ratio, now, 0.1);
+
+    // Silent on the start screen and during the crash; otherwise a quiet
+    // idle hum that swells with speed and a touch more under throttle.
+    const live = started && !explosion.active;
+    const vol = live
+      ? HUM_VOLUME * (0.22 + 0.68 * ratio + 0.10 * input.throttle)
+      : 0;
+    audio.master.gain.setTargetAtTime(vol, now, live ? 0.12 : 0.05);
+  }
+
   let pageVisible = !document.hidden;
 
   // When the tab is hidden, rAF already throttles to ~1Hz in most browsers
@@ -2142,6 +2249,11 @@
   document.addEventListener("visibilitychange", () => {
     pageVisible = !document.hidden;
     if (pageVisible) last = performance.now();
+    // No hum from a background tab.
+    if (audio.ctx) {
+      if (pageVisible) audio.ctx.resume().catch(() => {});
+      else audio.ctx.suspend().catch(() => {});
+    }
   });
 
   function frame(now) {
@@ -2156,6 +2268,7 @@
 
     readInput(dtReal);
     if (started && !explosion.active) updateCar(dtSim);
+    updateAudio();
     updateExplosion(dtSim, dtReal);
 
     // Cheap world trim every ~1s so the track + scenery arrays don't grow

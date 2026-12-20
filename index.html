@@ -32,25 +32,25 @@
 
     <section class="versions">
 
-      <!-- v033 (current) -->
-      <article class="ver acc-4">
+      <!-- v034 (current) -->
+      <article class="ver acc-1">
         <div class="ver-header">
           <div>
-            <div class="ver-no">V033</div>
-            <div class="ver-tag">★ start screen fills a portrait phone ★</div>
+            <div class="ver-no">V034</div>
+            <div class="ver-tag">★ sound: an electric hum that climbs with speed ★</div>
           </div>
-          <a class="ver-play" href="v033/">▶ PLAY V033</a>
+          <a class="ver-play" href="v034/">▶ PLAY V034</a>
         </div>
         <div class="step">
           <h3>PROMPT</h3>
-          <blockquote>the layout on default mobile view of the start screen does not make best use of space - please adjust</blockquote>
+          <blockquote>ok let's add some sound using the web audio api. make the car hum like an ev, use different notes that combine pleasantly, the notes should correspond to speed so the notes get higher the faster you go</blockquote>
           <h3>CHANGES</h3>
           <ul>
-            <li>Applies to upright screens up to 520 px wide. Desktop, tablets and phones held sideways keep the old layout</li>
-            <li><strong>Title stacks on two lines</strong>, INFINI above RACER, at 19 % of the screen width. On one line it was clipped at both sides of a phone screen</li>
-            <li><strong>Blocks spread over the full height</strong> instead of sitting in a compact stack in the middle with the top and bottom thirds empty</li>
-            <li><strong>Larger text</strong>: shield description 16 → 19 px, "3 STAGES …" 9 → 10 px, controls line 11 → 13 px, start prompt 15 → 16 px. The shield box now spans the full width</li>
-            <li>CSS only – no game code changed</li>
+            <li><strong>Motor hum made with the Web Audio API.</strong> Five oscillators and a low-pass filter, with no audio files</li>
+            <li><strong>A three-note chord plus a sub-bass.</strong> Notes come from the A major pentatonic scale (A B C# E F#), where any combination sounds pleasant. The chord uses every other note of the scale, and pairs of slightly detuned oscillators beat against each other to make it hum</li>
+            <li><strong>Speed sets the pitch.</strong> Zero to top speed covers 13 scale steps, about two and a half octaves: A2 C#3 F#3 at a standstill, B3 E4 A4 at half speed, C#5 F#5 B5 flat out. Within each step the pitch bends up slightly, for the rising whine of an electric motor</li>
+            <li><strong>Speed also sets the tone and volume.</strong> The filter opens as you go faster, and the hum swells with speed and a little more under throttle</li>
+            <li>Sound starts with the first key press or tap, is silent on the start screen and during a crash, and stops when the tab is in the background. There is no mute control yet</li>
           </ul>
         </div>
       </article>
