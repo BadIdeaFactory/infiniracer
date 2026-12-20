@@ -412,6 +412,10 @@
   const EDGE_REPEL_ZONE = 75;  // world units inward from the edge
   // Power-up boost: while car.boostT > 0, multiply EDGE_REPEL_MAX so the
   // edge field becomes a near-soft-wall (3.0 × 620 = 1860 > MAX_SPEED).
+  // Crash tolerance: the car's centre may stray this many world units past
+  // the edge line before it counts as a wipeout. The edge field pushes at
+  // full strength out there, so a light graze gets shoved back in.
+  const CRASH_TOLERANCE = 6;
   const BOOST_REPEL_MUL = 3.0;
   const BOOST_DURATION  = 5.0; // seconds
   // Drift (brake-while-steering at speed): car keeps motion direction
@@ -444,7 +448,7 @@
   const FINISH_OVERLAY_DURATION = 9.5;  // seconds — long enough to read score + next-track callout
   const FINISH_SCORE_PHASE      = 5.2;  // score breakdown holds for this long, then NEXT TRACK
   const CP_FLASH_DURATION       = 1.5;  // seconds the CHECKPOINT! banner sits on screen
-  // Track-intro: a big centred "TRACK 01 / ROYGBIV" pops in, holds, then
+  // Track-intro: a big centred "TRACK 01 / <NAME>" pops in, holds, then
   // fades out while growing past the camera. Race timer + checkpoints
   // are paused for the duration so the player gets to read it.
   const TRACK_INTRO_DURATION = 2.4;     // total — snappy on a mobile race
@@ -453,39 +457,60 @@
   // ── Track progression ──
   // Track 1 keeps the legacy seed (7341) so the original course is preserved.
   // Tracks 2+ derive their seed from hash01 so they're deterministic but feel
-  // varied. Names are Boards of Canada song titles — track 1 hard-coded,
-  // tracks 2+ picked from the list via hash01 for a procedural feel.
+  // varied. Names are built the same way: an adjective + a place, both picked
+  // by hash01 from the track number, so track N has the same name for every
+  // player on every run.
   const TRACK_1_SEED = 7341;
-  const TRACK_NAMES = [
-    "ROYGBIV",
-    "TURQUOISE HEXAGON SUN",
-    "AQUARIUS",
-    "MUSIC IS MATH",
-    "DAWN CHORUS",
-    "SUNSHINE RECORDER",
-    "AN EAGLE IN YOUR MIND",
-    "REACH FOR THE DEAD",
-    "OPEN THE LIGHT",
-    "TELEPHASIC WORKSHOP",
-    "PETE STANDING ALONE",
-    "WHITE CYCLOSA",
-    "HAPPY CYCLING",
-    "TOMORROWS HARVEST",
-    "HEY SATURDAY SUN",
-    "COLD EARTH",
-    "OLSON",
-    "MACQUARIE RIDGE",
-    "KAINI INDUSTRIES",
-    "WILDLIFE ANALYSIS",
+  const TRACK_ADJECTIVES = [
+    "NEON", "CHROME", "SOLAR", "LUNAR", "STATIC", "HOLLOW", "MOLTEN", "FROZEN",
+    "AMBER", "COBALT", "CRIMSON", "VELVET", "PHANTOM", "ELECTRIC", "SILENT",
+    "BROKEN", "GOLDEN", "DISTANT", "BURNING", "CRYSTAL", "MIDNIGHT", "ANALOG",
+    "MAGNETIC", "HIDDEN",
+  ];
+  const TRACK_PLACES = [
+    "CANYON", "HARBOUR", "MESA", "DELTA", "RIDGE", "VALLEY", "PLATEAU",
+    "LAGOON", "TUNDRA", "SUMMIT", "BASIN", "STRAIT", "CIRCUIT", "HIGHWAY",
+    "ARCADE", "SKYWAY", "GROTTO", "DUNES", "REEF", "QUARRY", "FOREST", "MARSH",
+    "CAUSEWAY", "OUTPOST",
   ];
   function trackSeedFor(n) {
     if (n <= 1) return TRACK_1_SEED;
     return Math.floor(hash01(n * 13.37 + 17.6) * 1_000_000);
   }
+  // Names are worked out in track order and remembered, so a name an earlier
+  // track already has is never handed out again: the pick is re-rolled (still
+  // from the track number, so still deterministic) until it lands on a free
+  // one. Only after every adjective + place pair is used up (24 × 24 = 576
+  // tracks) can a name repeat.
+  const _trackNames = [];
+  const _trackNamesUsed = new Set();
   function trackNameFor(n) {
-    if (n <= 1) return TRACK_NAMES[0];
-    const i = Math.floor(hash01(n * 11.7 + 3.3) * (TRACK_NAMES.length - 1)) + 1;
-    return TRACK_NAMES[i];
+    n = Math.max(1, n | 0);
+    const A = TRACK_ADJECTIVES, P = TRACK_PLACES;
+    while (_trackNames.length < n) {
+      const k = _trackNames.length + 1;
+      let name = "";
+      for (let attempt = 0; attempt < 64; attempt++) {
+        const a = Math.floor(hash01(k * 11.7 + 3.3 + attempt * 7.31) * A.length);
+        const p = Math.floor(hash01(k * 5.19 + 9.1 + attempt * 3.77) * P.length);
+        name = A[a] + " " + P[p];
+        if (!_trackNamesUsed.has(name)) break;
+      }
+      if (_trackNamesUsed.has(name)) {
+        // Re-rolls kept colliding (only likely when nearly every pair is
+        // taken) — fall back to the first free pair in list order.
+        search:
+        for (let a = 0; a < A.length; a++) {
+          for (let p = 0; p < P.length; p++) {
+            const cand = A[a] + " " + P[p];
+            if (!_trackNamesUsed.has(cand)) { name = cand; break search; }
+          }
+        }
+      }
+      _trackNamesUsed.add(name);
+      _trackNames.push(name);
+    }
+    return _trackNames[n - 1];
   }
 
   // Score that accumulates ACROSS tracks within a single run. Reset only on
@@ -502,7 +527,7 @@
     finalBonus: 0,
     cpFlashT: 0,         // brief white flash on checkpoint cross
     trackNum: 1,         // 1, 2, 3, ... — persists across initRace
-    trackName: TRACK_NAMES[0],
+    trackName: trackNameFor(1),
     introT: 0,           // seconds since the track-intro started (counts up)
   };
   let crashReason = "wipeout"; // "wipeout" | "timeout"
@@ -671,7 +696,7 @@
     // After motion, did we still cross out? Then trigger the crash.
     // Skipped during the post-finish hold so a curve right after the
     // chequered flag doesn't wipeout the celebration.
-    if (!race.finished && Math.abs(post.lateral) - post.seg.hw > 0) {
+    if (!race.finished && Math.abs(post.lateral) - post.seg.hw > CRASH_TOLERANCE) {
       crashReason = "wipeout";
       triggerCrash();
       return;
@@ -1378,7 +1403,7 @@
     const y = H * 0.42;
 
     // Compute a base name-size that fits 88% of the viewport, then apply
-    // the animation scale on top. Long titles like "TURQUOISE HEXAGON SUN"
+    // the animation scale on top. Long titles like "MAGNETIC CAUSEWAY"
     // shrink to fit on narrow phones; on desktop they sit at the ideal 84 px.
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";

@@ -32,29 +32,24 @@
 
     <section class="versions">
 
-      <!-- v027 (current) -->
-      <article class="ver acc-3">
+      <!-- v028 (current) -->
+      <article class="ver acc-2">
         <div class="ver-header">
           <div>
-            <div class="ver-no">V027</div>
-            <div class="ver-tag">★ mobile: brake button + no keyboard hints ★</div>
+            <div class="ver-no">V028</div>
+            <div class="ver-tag">★ kinder edges + generated track names ★</div>
           </div>
-          <a class="ver-play" href="v027/">▶ PLAY V027</a>
+          <a class="ver-play" href="v028/">▶ PLAY V028</a>
         </div>
         <div class="step">
           <h3>PROMPT</h3>
-          <blockquote>ok so a couple of small changes for the next version:
-
-remove the keyboard keys for the mobile version and let's also experiment with adding a brake button for mobile only
-
-(follow-up, on where the button goes) it should be left by default with the joystick shifting to the right, but there should be a way to switch that</blockquote>
+          <blockquote>The part that judges whether you explode hitting the sides is a little too keen, make it very slightly more tolerant. Also let's change the name of the levels to be a deterministicly random (like the tracks) from two lists of adjectives and places. If the name has already been chosen, chose another.</blockquote>
           <h3>CHANGES</h3>
           <ul>
-            <li><strong>Touch devices only</strong>, detected with <code>pointer: coarse</code>. Desktop keeps the centred joystick and the keyboard rows</li>
-            <li><strong>Keyboard rows hidden.</strong> The start screen shows "JOYSTICK TO DRIVE · BUTTON TO BRAKE" in place of the four key rows</li>
-            <li><strong>BRAKE button.</strong> A red round button sits bottom-left and the joystick moves to the bottom-right. The brake is held, not toggled, and works while the other thumb steers. Pulling the joystick down still brakes too</li>
-            <li><strong>SWAP button.</strong> A small button at the bottom centre flips the joystick and brake sides, and the choice is saved in <code>localStorage</code></li>
-            <li>Only the joystick's half of the screen grabs the joystick now, so a thumb that misses the brake button doesn't yank the steering</li>
+            <li><strong>Crash tolerance.</strong> The car's centre can now stray <strong>6 world units</strong> past the edge line before it counts as a wipeout (<code>CRASH_TOLERANCE</code>). It used to explode the instant it crossed. The edge field pushes at full strength out there, so a light graze gets shoved back onto the track. For scale, the track is 38 to 230 units from centre to edge</li>
+            <li><strong>Generated track names.</strong> Each name is an adjective plus a place, picked from two lists of 24 by <code>hash01</code> of the track number, the same way track seeds are made. Track N has the same name on every run: 01 is AMBER SUMMIT, 02 is LUNAR ARCADE, 03 is GOLDEN SKYWAY</li>
+            <li><strong>No repeats.</strong> Names are worked out in track order. If a pick matches a name an earlier track already has, it is re-rolled until it finds a free one, so the first 576 tracks all have different names</li>
+            <li>The old fixed list of 20 names is gone, including ROYGBIV for track 01</li>
           </ul>
         </div>
       </article>
