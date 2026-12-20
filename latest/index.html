@@ -33,6 +33,10 @@
     <div class="bar"><div id="speedbar"></div></div>
   </div>
 
+  <!-- Touch-only controls: shown when body has the "touch" class. -->
+  <button id="brake-btn" type="button" aria-label="Brake">BRAKE</button>
+  <button id="swap-btn" type="button" aria-label="Swap joystick and brake sides">◀ SWAP ▶</button>
+
   <div id="overlay" class="overlay">
     <div class="title">
       <span class="g1">INFINI</span><span class="g2">RACER</span>
@@ -44,6 +48,7 @@
       <div class="ctrl-row"><span class="keys"><kbd>←</kbd><kbd>O</kbd></span><span class="action">LEFT</span></div>
       <div class="ctrl-row"><span class="keys"><kbd>→</kbd><kbd>P</kbd></span><span class="action">RIGHT</span></div>
       <p class="ctrls-or">— OR USE THE JOYSTICK —</p>
+      <p class="ctrls-touch">JOYSTICK TO DRIVE · BUTTON TO BRAKE</p>
     </div>
 
     <div class="pickup-hint" aria-label="Pickup tutorial">

@@ -363,3 +363,60 @@ body::after {
   animation: blink 1.1s step-end infinite;
 }
 @keyframes blink { 50% { opacity: 0.15; } }
+
+/* Touch-only controls. game.js adds the "touch" class to <body> when the
+   primary pointer is coarse (phones and tablets), and positions #brake-btn
+   opposite the joystick. */
+#brake-btn, #swap-btn {
+  display: none;
+  position: fixed;
+  z-index: 12;
+  padding: 0;
+  background: rgba(255, 92, 75, 0.06);
+  font-family: "Press Start 2P", monospace;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+body.touch #brake-btn, body.touch #swap-btn { display: block; }
+#brake-btn {
+  border: 2px solid var(--rose);
+  border-radius: 50%;
+  color: var(--rose);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-shadow: 0 0 8px var(--rose);
+  box-shadow: 0 0 12px rgba(255, 92, 75, 0.55), inset 0 0 14px rgba(255, 92, 75, 0.25);
+  opacity: 0.75;
+}
+#brake-btn.held {
+  opacity: 1;
+  background: rgba(255, 92, 75, 0.3);
+  box-shadow: 0 0 22px var(--rose), inset 0 0 20px rgba(255, 92, 75, 0.5);
+}
+#swap-btn {
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  padding: 8px 10px;
+  border: 1px solid var(--dim);
+  border-radius: 2px;
+  background: rgba(4, 6, 10, 0.5);
+  color: var(--cyan);
+  font-size: 8px;
+  letter-spacing: 0.2em;
+  opacity: 0.6;
+}
+.overlay .ctrls-touch { display: none; }
+body.touch .overlay .ctrl-row,
+body.touch .overlay .ctrls-or { display: none; }
+body.touch .overlay .ctrls-touch {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.32em;
+  line-height: 1.7;
+  color: var(--amber);
+  opacity: 0.85;
+  text-shadow: 0 0 8px var(--amber);
+}

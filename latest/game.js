@@ -82,18 +82,46 @@
     };
   }
 
+  // ── Touch layout (mobile only). On a touch-first device the joystick
+  // moves to one side and a BRAKE button takes the other, so one thumb
+  // steers while the other brakes. The SWAP button flips the sides and the
+  // choice is remembered. Desktop keeps the centred joystick and no buttons.
+  const touchMQ = window.matchMedia("(pointer: coarse)");
+  let isTouch = touchMQ.matches;
+  let stickSide = "right";
+  try { if (localStorage.getItem("infiniracer.stickSide") === "left") stickSide = "left"; } catch {}
+  let touchBrake = 0;
+  const brakeBtn = document.getElementById("brake-btn");
+  const swapBtn  = document.getElementById("swap-btn");
+
   function updateStickGeom() {
     stick.r  = Math.max(56, Math.min(96, H * 0.075));
-    stick.cx = W / 2;
+    document.body.classList.toggle("touch", isTouch);
+    if (isTouch) {
+      const margin = Math.max(28, W * 0.08);
+      const nearX = margin + stick.r;          // centre of the left-hand slot
+      const farX  = W - margin - stick.r;      // centre of the right-hand slot
+      stick.cx = stickSide === "right" ? farX : nearX;
+      const br = Math.round(stick.r * 0.8);    // brake button radius
+      brakeBtn.style.width = brakeBtn.style.height = (br * 2) + "px";
+      brakeBtn.style.left = ((stickSide === "right" ? nearX : farX) - br) + "px";
+      brakeBtn.style.top  = (H - stick.r - 80 - br) + "px";
+    } else {
+      stick.cx = W / 2;
+    }
     // Sit the joystick clear of the bottom edge so the BRAKE / STEER labels
     // fit and we don't fight iOS / Android system gestures (swipe-up, etc).
     // Pad = stick radius + label height + ~50px gesture safe area.
     stick.cy = H - stick.r - 80;
     _stickLabels = null; // re-bake on next draw (accounts for dpr change)
   }
-  function pointInStickZone(py) {
+  function pointInStickZone(px, py) {
     // Cover the joystick + a little above so the top of the knob is grabbable.
-    return py >= stick.cy - stick.r - 20;
+    if (py < stick.cy - stick.r - 20) return false;
+    // With the touch layout only the joystick's half of the screen grabs it,
+    // so a thumb that misses the BRAKE button doesn't yank the steering.
+    if (isTouch) return stickSide === "right" ? px >= W / 2 : px <= W / 2;
+    return true;
   }
   function setStickFromPointer(px, py) {
     const dx = px - stick.cx;
@@ -104,7 +132,7 @@
   }
   canvas.addEventListener("pointerdown", (e) => {
     startIfNeeded();
-    if (pointInStickZone(e.clientY)) {
+    if (pointInStickZone(e.clientX, e.clientY)) {
       e.preventDefault();
       stick.active = true;
       stick.pointerId = e.pointerId;
@@ -126,6 +154,30 @@
   canvas.addEventListener("pointerup", endStick);
   canvas.addEventListener("pointercancel", endStick);
   canvas.addEventListener("pointerleave", endStick);
+  // BRAKE button — held, not toggled. Pointer capture keeps the brake on if
+  // the thumb slides off the button before lifting.
+  brakeBtn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    touchBrake = 1;
+    brakeBtn.classList.add("held");
+    try { brakeBtn.setPointerCapture(e.pointerId); } catch {}
+  });
+  function endBrake() { touchBrake = 0; brakeBtn.classList.remove("held"); }
+  brakeBtn.addEventListener("pointerup", endBrake);
+  brakeBtn.addEventListener("pointercancel", endBrake);
+  brakeBtn.addEventListener("lostpointercapture", endBrake);
+  swapBtn.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    stickSide = stickSide === "right" ? "left" : "right";
+    try { localStorage.setItem("infiniracer.stickSide", stickSide); } catch {}
+    stick.active = false; stick.knobX = 0; stick.knobY = 0;
+    updateStickGeom();
+  });
+  touchMQ.addEventListener("change", (e) => {
+    isTouch = e.matches;
+    endBrake();
+    updateStickGeom();
+  });
   // Overlay sits in front of the canvas; let any click on it dismiss + start.
   overlay.addEventListener("pointerdown", startIfNeeded);
 
@@ -149,7 +201,7 @@
     const kL = (keys["arrowleft"]  || keys["o"]) ? 1 : 0;
     const kR = (keys["arrowright"] || keys["p"]) ? 1 : 0;
     input.throttle = Math.max(kT, Math.max(0, -syd));
-    input.brake    = Math.max(kB, Math.max(0,  syd));
+    input.brake    = Math.max(kB, touchBrake, Math.max(0,  syd));
     input.left     = Math.max(kL, Math.max(0, -sxd));
     input.right    = Math.max(kR, Math.max(0,  sxd));
   }

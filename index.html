@@ -32,26 +32,29 @@
 
     <section class="versions">
 
-      <!-- v026 (current) -->
-      <article class="ver acc-1">
+      <!-- v027 (current) -->
+      <article class="ver acc-3">
         <div class="ver-header">
           <div>
-            <div class="ver-no">V026</div>
-            <div class="ver-tag">★ shield: obvious aura + low-time flash ★</div>
+            <div class="ver-no">V027</div>
+            <div class="ver-tag">★ mobile: brake button + no keyboard hints ★</div>
           </div>
-          <a class="ver-play" href="v026/">▶ PLAY V026</a>
+          <a class="ver-play" href="v027/">▶ PLAY V027</a>
         </div>
         <div class="step">
           <h3>PROMPT</h3>
-          <blockquote>I'm getting feedback that it's not obvious enough when you have the power up. Can you make it more obvious?
+          <blockquote>ok so a couple of small changes for the next version:
 
-(follow-up) it doesn't give any indication that it's running out, make it flash as an indication</blockquote>
+remove the keyboard keys for the mobile version and let's also experiment with adding a brake button for mobile only
+
+(follow-up, on where the button goes) it should be left by default with the joystick shifting to the right, but there should be a way to switch that</blockquote>
           <h3>CHANGES</h3>
           <ul>
-            <li><strong>Active-shield aura.</strong> While <code>car.boostT &gt; 0</code>, two counter-spinning magenta (<code>#ff5cff</code>) hex rings wrap the car (radius ~30 vs body ~22), breathing on a sine pulse and run through the glow + phosphor passes — the powered-up state now reads at a glance instead of relying on the subtle 6 Hz body-colour blink alone</li>
-            <li><strong>Running-out warning.</strong> In the final <strong>2.0 s</strong> the rings strobe on/off, the blink accelerating from <strong>~3.5 Hz to ~9 Hz</strong> as the timer drains to zero — the quickening flash reads as "about to drop"</li>
-            <li>Each strobe "on" beat pops <strong>white-hot, thicker, and slightly larger</strong> than the steady ring (and the vertex sparks brighten to white) so it reads as a deliberate alarm, not flicker</li>
-            <li>Canvas-only — the top HUD was left untouched to keep it uncluttered</li>
+            <li><strong>Touch devices only</strong>, detected with <code>pointer: coarse</code>. Desktop keeps the centred joystick and the keyboard rows</li>
+            <li><strong>Keyboard rows hidden.</strong> The start screen shows "JOYSTICK TO DRIVE · BUTTON TO BRAKE" in place of the four key rows</li>
+            <li><strong>BRAKE button.</strong> A red round button sits bottom-left and the joystick moves to the bottom-right. The brake is held, not toggled, and works while the other thumb steers. Pulling the joystick down still brakes too</li>
+            <li><strong>SWAP button.</strong> A small button at the bottom centre flips the joystick and brake sides, and the choice is saved in <code>localStorage</code></li>
+            <li>Only the joystick's half of the screen grabs the joystick now, so a thumb that misses the brake button doesn't yank the steering</li>
           </ul>
         </div>
       </article>
