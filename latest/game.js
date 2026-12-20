@@ -2144,8 +2144,8 @@
   // flattened seventh, which gives it a slightly bluesy, unresolved colour).
   // The chord is every other note of the scale, so it is always one of the
   // scale's own triads. Speed picks how far up the scale the chord sits:
-  // 0 → MAX_SPEED covers 18 scale steps, about two and a half octaves, so
-  // the chord climbs as you accelerate and falls as you brake. The pitch
+  // 0 → MAX_SPEED covers 9 scale steps, a little over one octave at the
+  // bottom of the range, so the chord climbs as you accelerate and falls as you brake. The pitch
   // slides smoothly from one step's notes to the next rather than jumping,
   // like the rising whine of an electric motor.
   //
@@ -2153,9 +2153,17 @@
   // right). The choice is remembered for next time.
   const HUM_BASE_HZ   = 27.5;                // A0 — lowest chord note at standstill
   const HUM_SCALE     = [0, 2, 4, 5, 7, 9, 10];   // Mixolydian, in semitones
-  const HUM_STEPS     = 18;                  // scale steps across the speed range
+  const HUM_STEPS     = 9;                   // scale steps across the speed range
   const HUM_CHORD     = [0, 2, 4];           // chord = every other scale note
   const HUM_VOLUME    = 0.22;                // master level at full speed
+  // Edge scrape: when the car is close to (or over) a track edge, one more
+  // note fades in — the 6th harmonic of the chord's lowest note, which is
+  // the fifth two octaves above it. Being a true harmonic it locks in with
+  // the chord rather than clashing. It follows the chord as the speed
+  // changes and gets louder the closer the car is to the edge.
+  const EDGE_HARMONIC = 6;
+  const EDGE_START    = 0.25;                // edge proximity (0..1) where it begins
+  const EDGE_LEVEL    = 0.5;                 // level at the very edge
   const humFreq = (k) => {
     const n = HUM_SCALE.length;
     return HUM_BASE_HZ * Math.pow(2, (12 * Math.floor(k / n) + HUM_SCALE[k % n]) / 12);
@@ -2221,6 +2229,7 @@
       [ 0, "sawtooth", 0.22,  6],
       [ 1, "triangle", 0.28,  4],
       [ 2, "triangle", 0.20, -4],
+      [-2, "triangle", 0,     0],   // edge-scrape harmonic, silent until needed
     ];
     for (const [slot, type, level, cents] of VOICES) {
       const osc = ac.createOscillator();
@@ -2231,7 +2240,7 @@
       osc.connect(g);
       g.connect(audio.filter);
       osc.start();
-      audio.voices.push({ osc, slot, cents });
+      audio.voices.push({ osc, slot, cents, gain: g });
     }
     // Cassette "wow and flutter": a worn tape deck never runs at a perfectly
     // steady speed, so everything on the tape drifts in pitch together.
@@ -2274,10 +2283,15 @@
     const k = Math.min(HUM_STEPS - 2, Math.floor(pos));
     const t = Math.min(1, pos - k);
     const e = t * t * (3 - 2 * t);
+    const scrape = Math.max(0, Math.min(1, (car.edgeProximity - EDGE_START) / (1 - EDGE_START)));
     for (const v of audio.voices) {
       const c  = v.slot < 0 ? 0 : HUM_CHORD[v.slot];
       const lo = Math.log2(humFreq(k + c)), hi = Math.log2(humFreq(k + 1 + c));
       let f = Math.pow(2, lo + (hi - lo) * e);
+      if (v.slot === -2) {
+        f *= EDGE_HARMONIC;
+        v.gain.gain.setTargetAtTime(EDGE_LEVEL * scrape * scrape, now, 0.06);
+      }
       v.osc.frequency.setTargetAtTime(f, now, 0.04);
     }
     // Tape stretch: every so often the "tape" drags for about a second and
