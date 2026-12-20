@@ -1306,10 +1306,18 @@
       }
     }
 
-    // ── Ghost: your best-scoring run on this track, replayed as a faint
-    // violet car outline. Its world position goes through the camera like
-    // everything else; its heading is drawn relative to ours because the
-    // camera keeps our own car pointing up.
+    // ── Ghost: your best-scoring run on this track, replayed as a faint,
+    // translucent violet outline. Its world position goes through the camera
+    // like everything else; its heading is drawn relative to ours because
+    // the camera keeps our own car pointing up.
+    //
+    // Drawn straight to the canvas (not through the beam list) so it can
+    // have its own transparency and stays free of the bright phosphor dots
+    // that solid objects get. Two effects make it read as a ghost:
+    //  • shimmer — the opacity breathes slowly with a fine flicker on top;
+    //  • glitch  — every few seconds, for about a fifth of a second, the
+    //    outline tears into sideways-shifted bands with cyan / magenta
+    //    fringes and may blink out for a frame.
     {
       const gp = ghostPose();
       if (gp) {
@@ -1317,18 +1325,59 @@
         if (c0.x > -60 && c0.x < W + 60 && c0.y > -60 && c0.y < H + 60) {
           const rot = gp.h - car.heading;
           const gcs = Math.cos(rot), gsn = Math.sin(rot);
-          const gpt = (x, y) => ({
-            x: c0.x + (x * gcs - y * gsn) * zoom,
-            y: c0.y + (x * gsn + y * gcs) * zoom,
-          });
-          const gBody = [
+
+          // Glitch timing: time is cut into 0.9 s slots; roughly one slot in
+          // six glitches for its first 0.2 s, so about once every 5 seconds
+          // on average. hash01 keeps the gaps irregular.
+          const slot  = Math.floor(phase / 0.9);
+          const slotF = phase / 0.9 - slot;
+          const glitching = hash01(slot * 3.71 + 1.3) < 0.17 && slotF < 0.22;
+          const gFrame = Math.floor(phase * 30);        // glitch pattern changes 30×/s
+          const tear   = glitching ? 9 * zoom : 0;      // max sideways band shift (px)
+
+          const GHOST_BODY = [
             [ 0, -22], [ 5, -14], [ 9,  -2], [ 9,  10], [ 5,  18],
             [-5,  18], [-9,  10], [-9,  -2], [-5, -14],
-          ].map(([x, y]) => gpt(x, y));
-          for (let i = 0; i < gBody.length; i++) {
-            const a = gBody[i], b = gBody[(i + 1) % gBody.length];
-            beam(a.x, a.y, b.x, b.y, "#7a6cff", 1.1, G_CAR);
+          ];
+          const pts = GHOST_BODY.map(([x, y]) => {
+            // Each 10-unit band of the car (nose → tail) gets its own shift.
+            const band = Math.floor((y + 22) / 10);
+            const bx = tear ? (hash01(gFrame * 1.93 + band * 7.7) - 0.5) * 2 * tear : 0;
+            return {
+              x: c0.x + (x * gcs - y * gsn) * zoom + bx,
+              y: c0.y + (x * gsn + y * gcs) * zoom,
+            };
+          });
+          const strokeGhost = (dx, col, alpha, width) => {
+            ctx.strokeStyle = col;
+            ctx.globalAlpha = alpha;
+            ctx.lineWidth = width;
+            ctx.beginPath();
+            ctx.moveTo(pts[0].x + dx, pts[0].y);
+            for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x + dx, pts[k].y);
+            ctx.closePath();
+            ctx.stroke();
+          };
+
+          // Shimmer: slow breathing × fine flicker.
+          let alpha = 0.34
+            * (0.78 + 0.22 * Math.sin(phase * 2.3))
+            * (0.86 + 0.14 * Math.sin(phase * 31 + Math.sin(phase * 7.3) * 2));
+          // During a glitch some frames blink almost out, others flare.
+          if (glitching) alpha *= hash01(gFrame * 5.1 + 0.7) < 0.25 ? 0.15 : 1.5;
+
+          ctx.save();
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.globalCompositeOperation = "lighter";
+          strokeGhost(0, "#8a7dff", alpha * 0.45, 4.5);   // soft glow
+          strokeGhost(0, "#a99fff", alpha, 1.2);          // outline
+          if (glitching) {
+            const split = (2 + hash01(gFrame * 2.7) * 5) * Math.max(0.6, zoom);
+            strokeGhost(-split, "#5cf0ff", alpha * 0.8, 1);
+            strokeGhost( split, "#ff5cff", alpha * 0.8, 1);
           }
+          ctx.restore();
         }
       }
     }
