@@ -32,25 +32,24 @@
 
     <section class="versions">
 
-      <!-- v041 (current) -->
-      <article class="ver acc-4">
+      <!-- v042 (current) -->
+      <article class="ver acc-1">
         <div class="ver-header">
           <div>
-            <div class="ver-no">V041</div>
-            <div class="ver-tag">★ sounds for the shield pickup and the crash ★</div>
+            <div class="ver-no">V042</div>
+            <div class="ver-tag">★ synth power-up for the pickup + a crash that lingers ★</div>
           </div>
-          <a class="ver-play" href="v041/">▶ PLAY V041</a>
+          <a class="ver-play" href="v042/">▶ PLAY V042</a>
         </div>
         <div class="step">
           <h3>PROMPT</h3>
-          <blockquote>ok let's add a sound effect for grabbing the hexagon – it should be celebratory and there should be a gentle pulsing in the background while it is active - also add a sound effect for crashing
-  which should pulse to the explosion animation</blockquote>
+          <blockquote>make the pickup sound less zelda and more tron and the explosion sound less abrupt with more sustain / retain</blockquote>
           <h3>CHANGES</h3>
           <ul>
-            <li><strong>Pickup fanfare.</strong> Grabbing the hexagon plays a quick rising run up a D major chord, D5 F#5 A5, landing on a held D6 with a sparkle above it. It lasts about a second</li>
-            <li><strong>Shield pad.</strong> While the shield is active a soft D major chord (A3 D4 F#4) swells and fades in time with the magenta rings around the car, about 1.3 times a second, and fades out over the shield's last second</li>
-            <li><strong>Crash.</strong> The explosion animation sends out five shockwave rings in its first half second. Each ring gets a boom, a low thump plus a burst of noise, that starts when the ring starts and dies away as the ring expands. Later rings are smaller, so their booms are quieter and duller. A low rumble runs underneath for about two seconds. Time-outs use the same sound, because they use the same explosion</li>
-            <li>All three respect the SND button and are made with the Web Audio API, with no audio files</li>
+            <li><strong>Pickup is now an analogue-synth power-up.</strong> Detuned sawtooth oscillators swoop up an octave from D2 to D3 and are joined by the fifth above, making a bare power chord with no major third. A resonant low-pass filter sweeps open and slowly closes over 1.4 seconds. The bright rising arpeggio from v041 is gone</li>
+            <li><strong>Crash is softer at the start.</strong> Each ring's boom now swells in over about 30 ms and is less bright. In v041 it hit in 5 ms</li>
+            <li><strong>Crash lasts longer.</strong> Each ring's sound rings on for about twice as long as the ring is on screen. The rumble and a new low drone on D and A hold most of their level and take 3.6 seconds to die away, which carries past the end of the animation into the restart. In v041 everything was gone in about two seconds</li>
+            <li>The five booms are less distinct than before, because softer starts blur into each other</li>
           </ul>
         </div>
       </article>

@@ -2308,42 +2308,66 @@
   // ── One-shot sound effects ──
   const sfxReady = () => soundOn && audio.ctx && audio.ctx.state === "running";
 
-  // Shield pickup: a quick rising fanfare up a D major chord — D5, F#5, A5,
-  // then a held D6 with a sparkle an octave above it.
+  // Shield pickup: an analogue-synth "power up" in the style of early-80s
+  // computer-world film scores. Two slightly detuned sawtooth oscillators
+  // an octave apart swoop up from D2 to D3 (the glide between notes is the
+  // signature of that sound) and are joined by the fifth above, A3, making
+  // a bare, hollow power chord with no major third in it. All of it runs
+  // through a resonant low-pass filter that sweeps open and then slowly
+  // closes, which gives the "wow" of the tone. It rings for about 1.4 s.
   function sfxPickup() {
     if (!sfxReady()) return;
     const ac = audio.ctx, t0 = ac.currentTime;
-    const NOTES = [587.33, 739.99, 880.00, 1174.66];
-    NOTES.forEach((hz, i) => {
-      const last = i === NOTES.length - 1;
-      const t = t0 + i * 0.075;
-      const len = last ? 0.7 : 0.22;
-      for (const [mul, type, level] of last
-          ? [[1, "triangle", 0.20], [2, "sine", 0.07], [1.5, "sine", 0.05]]
-          : [[1, "triangle", 0.17], [2, "sine", 0.04]]) {
-        const osc = ac.createOscillator();
-        const g = ac.createGain();
-        osc.type = type;
-        osc.frequency.value = hz * mul;
-        g.gain.setValueAtTime(0, t);
-        g.gain.linearRampToValueAtTime(level, t + 0.008);
-        g.gain.exponentialRampToValueAtTime(0.0005, t + len);
-        osc.connect(g);
-        g.connect(audio.sfx);
-        osc.start(t);
-        osc.stop(t + len + 0.05);
-      }
-    });
+    const LEN = 1.4;
+    const lp = ac.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.Q.value = 9;
+    lp.frequency.setValueAtTime(260, t0);
+    lp.frequency.exponentialRampToValueAtTime(3400, t0 + 0.24);
+    lp.frequency.exponentialRampToValueAtTime(520, t0 + LEN);
+    const out = ac.createGain();
+    out.gain.setValueAtTime(0, t0);
+    out.gain.linearRampToValueAtTime(0.13, t0 + 0.03);
+    out.gain.setValueAtTime(0.13, t0 + 0.45);
+    out.gain.exponentialRampToValueAtTime(0.0005, t0 + LEN);
+    lp.connect(out);
+    out.connect(audio.sfx);
+    // [start Hz, end Hz, detune cents, level, delay before it enters]
+    const VOICES = [
+      [ 73.42, 146.83, -9, 1.00, 0.00],   // D2 → D3
+      [ 73.42, 146.83,  9, 1.00, 0.00],
+      [146.83, 293.66,  5, 0.55, 0.00],   // D3 → D4
+      [220.00, 220.00, -6, 0.60, 0.16],   // A3 joins once the swoop lands
+      [440.00, 440.00,  7, 0.25, 0.22],   // A4
+    ];
+    for (const [f0, f1, cents, level, delay] of VOICES) {
+      const t = t0 + delay;
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = "sawtooth";
+      osc.detune.value = cents;
+      osc.frequency.setValueAtTime(f0, t);
+      osc.frequency.exponentialRampToValueAtTime(f1, t + 0.17);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(level, t + 0.025);
+      osc.connect(g);
+      g.connect(lp);
+      osc.start(t);
+      osc.stop(t0 + LEN + 0.05);
+    }
   }
 
-  // Crash: one boom per shockwave ring. The explosion animation sends out
-  // five rings at set moments in its first half second (white, yellow,
-  // amber, red, cyan); each ring gets a thump (a sine dropping in pitch)
-  // and a burst of noise that starts when the ring starts and dies away
-  // over the time the ring takes to expand. Later rings are smaller, so
-  // their booms are quieter and duller. A low rumble runs underneath for
-  // the length of the whole animation. The explosion clock runs in real
+  // Crash: one swell per shockwave ring, with a long tail. The explosion
+  // animation sends out five rings at set moments in its first half second
+  // (white, yellow, amber, red, cyan); each ring gets a thump (a sine
+  // dropping in pitch) and a wash of noise that swells in when the ring
+  // starts and rings on well after the ring has gone. Later rings are
+  // smaller, so their swells are quieter and duller. Underneath, a low
+  // rumble and a deep two-note drone hang on for about three and a half
+  // seconds — past the end of the animation and into the restart — so the
+  // crash dies away rather than stopping. The explosion clock runs in real
   // time, the same as the audio clock, so the two stay together.
+  const CRASH_TAIL = 3.6;      // seconds the rumble + drone take to die away
   function sfxCrash() {
     if (!sfxReady()) return;
     const ac = audio.ctx, t0 = ac.currentTime;
@@ -2351,53 +2375,77 @@
     rings.forEach((sw, i) => {
       const t = t0 + sw.startT;
       const k = 1 - i / rings.length;          // 1 for the first ring → 0.2 for the last
+      const hold = sw.dur * 2.1;               // how long this ring's sound rings on
       // Thump.
       const osc = ac.createOscillator();
       const og = ac.createGain();
       osc.type = "sine";
-      osc.frequency.setValueAtTime(70 + 90 * k, t);
-      osc.frequency.exponentialRampToValueAtTime(32, t + 0.35 * sw.dur);
+      osc.frequency.setValueAtTime(64 + 70 * k, t);
+      osc.frequency.exponentialRampToValueAtTime(34, t + 0.6 * sw.dur);
       og.gain.setValueAtTime(0, t);
-      og.gain.linearRampToValueAtTime(0.40 * k, t + 0.006);
-      og.gain.exponentialRampToValueAtTime(0.0005, t + 0.6 * sw.dur);
+      og.gain.linearRampToValueAtTime(0.27 * k, t + 0.025);
+      og.gain.exponentialRampToValueAtTime(0.27 * k * 0.08, t + hold);
+      og.gain.linearRampToValueAtTime(0, t + hold + 0.3);
       osc.connect(og);
       og.connect(audio.sfx);
       osc.start(t);
-      osc.stop(t + sw.dur);
-      // Noise burst, low-passed; the filter closes as the ring expands.
+      osc.stop(t + hold + 0.35);
+      // Noise wash, low-passed; the filter closes slowly as the ring expands.
       const src = ac.createBufferSource();
       const lp = ac.createBiquadFilter();
       const ng = ac.createGain();
       src.buffer = audio.noise;
+      src.loop = true;
       lp.type = "lowpass";
-      lp.frequency.setValueAtTime(900 + 4200 * k, t);
-      lp.frequency.exponentialRampToValueAtTime(180, t + sw.dur);
+      lp.frequency.setValueAtTime(700 + 2600 * k, t);
+      lp.frequency.exponentialRampToValueAtTime(150, t + hold);
       ng.gain.setValueAtTime(0, t);
-      ng.gain.linearRampToValueAtTime(0.23 * k, t + 0.004);
-      ng.gain.exponentialRampToValueAtTime(0.0005, t + sw.dur);
+      ng.gain.linearRampToValueAtTime(0.13 * k, t + 0.03);
+      ng.gain.exponentialRampToValueAtTime(0.13 * k * 0.08, t + hold);
+      ng.gain.linearRampToValueAtTime(0, t + hold + 0.3);
       src.connect(lp);
       lp.connect(ng);
       ng.connect(audio.sfx);
       src.start(t, Math.random());
-      src.stop(t + sw.dur + 0.05);
+      src.stop(t + hold + 0.35);
     });
-    // Rumble tail under the whole animation.
+    // Rumble tail.
     {
-      const dur = Math.min(1.95, explosion.duration);
       const src = ac.createBufferSource();
       const lp = ac.createBiquadFilter();
       const g = ac.createGain();
       src.buffer = audio.noise;
+      src.loop = true;
       lp.type = "lowpass";
-      lp.frequency.value = 140;
+      lp.frequency.value = 130;
       g.gain.setValueAtTime(0, t0);
-      g.gain.linearRampToValueAtTime(0.36, t0 + 0.05);
-      g.gain.exponentialRampToValueAtTime(0.0005, t0 + dur);
+      // Envelopes here fall to about an eighth of their level over the
+      // tail and only then fade to nothing, so the sound stays present
+      // instead of dropping away in the first second.
+      g.gain.linearRampToValueAtTime(0.26, t0 + 0.12);
+      g.gain.exponentialRampToValueAtTime(0.26 * 0.12, t0 + CRASH_TAIL - 0.5);
+      g.gain.linearRampToValueAtTime(0, t0 + CRASH_TAIL);
       src.connect(lp);
       lp.connect(g);
       g.connect(audio.sfx);
       src.start(t0);
-      src.stop(t0 + dur);
+      src.stop(t0 + CRASH_TAIL + 0.05);
+    }
+    // Drone: D1 and A1, a fifth apart, sinking slightly as they fade.
+    for (const [hz, level] of [[36.71, 0.17], [55.0, 0.10], [73.42, 0.05]]) {
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(hz, t0);
+      osc.frequency.exponentialRampToValueAtTime(hz * 0.94, t0 + CRASH_TAIL);
+      g.gain.setValueAtTime(0, t0);
+      g.gain.linearRampToValueAtTime(level, t0 + 0.25);
+      g.gain.exponentialRampToValueAtTime(level * 0.12, t0 + CRASH_TAIL - 0.5);
+      g.gain.linearRampToValueAtTime(0, t0 + CRASH_TAIL);
+      osc.connect(g);
+      g.connect(audio.sfx);
+      osc.start(t0);
+      osc.stop(t0 + CRASH_TAIL + 0.05);
     }
   }
 
