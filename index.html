@@ -32,24 +32,25 @@
 
     <section class="versions">
 
-      <!-- v036 (current) -->
-      <article class="ver acc-2">
+      <!-- v037 (current) -->
+      <article class="ver acc-4">
         <div class="ver-header">
           <div>
-            <div class="ver-no">V036</div>
-            <div class="ver-tag">★ hum two octaves lower + cassette wobble ★</div>
+            <div class="ver-no">V037</div>
+            <div class="ver-tag">★ sound off by default + toggle, Mixolydian, more tape bend ★</div>
           </div>
-          <a class="ver-play" href="v036/">▶ PLAY V036</a>
+          <a class="ver-play" href="v037/">▶ PLAY V037</a>
         </div>
         <div class="step">
           <h3>PROMPT</h3>
-          <blockquote>ok make it about 2 octaves lower and also make the notes bend a bit as if recorded on an old casette tape</blockquote>
+          <blockquote>audio should be off by default, add a button top right to toggle, there should be more bend/note stretch - try a mixolidian scale</blockquote>
           <h3>CHANGES</h3>
           <ul>
-            <li><strong>Two octaves lower.</strong> The chord now runs from A0 C#1 F#1 (27 to 46 Hz) at a standstill to C#3 F#3 B3 (139 to 247 Hz) at top speed. It was A2 C#3 F#3 up to C#5 F#5 B5</li>
-            <li><strong>Voices rebalanced for the low range.</strong> The lowest notes are below what phone speakers can reproduce, so there is more sawtooth and triangle in the mix, and their overtones carry the sound. The old sub-bass, which would now sit at 14 Hz, doubles the lowest note instead. Master volume goes from 0.16 to 0.22</li>
-            <li><strong>Wow and flutter.</strong> Three slow oscillators bend the pitch of every note together, like a tape deck that can't hold its speed: a wandering drift of about a quarter of a semitone at 0.47 Hz and 1.13 Hz, and a faster, shallower flutter at 6.9 Hz</li>
-            <li><strong>Tape sag.</strong> Roughly every 11 seconds the pitch dips by up to a third of a semitone for half a second, as if the tape dragged</li>
+            <li><strong>Sound is off by default.</strong> A new SND OFF / SND ON button sits top right, on the start screen and during play. No audio is set up at all until you switch it on. The choice is saved in <code>localStorage</code>, and tapping the button on the start screen doesn't start the race</li>
+            <li><strong>Mixolydian scale.</strong> Notes now come from A Mixolydian (A B C# D E F# G), a major scale with a flattened seventh, in place of the five-note pentatonic. The chord is still every other note of the scale, so it moves through the scale's own triads as you speed up: A major at a standstill, then B minor, C# diminished, D major and so on</li>
+            <li>Zero to top speed now covers 18 scale steps, to keep roughly the same two-and-a-half-octave range: A0 C#1 E1 at a standstill up to D3 F#3 A3 flat out</li>
+            <li><strong>More wow and flutter.</strong> The slow pitch drift is about twice as deep, up to half a semitone either way, and the flutter goes from 3.5 to 6 cents</li>
+            <li><strong>Tape stretch.</strong> The occasional pitch dip is deeper and longer: half a semitone to a full semitone over a second, with a fast drop and a slow recovery, about every 8 seconds. It was up to a third of a semitone for half a second, about every 11</li>
           </ul>
         </div>
       </article>

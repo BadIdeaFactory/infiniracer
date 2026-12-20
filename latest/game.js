@@ -2140,22 +2140,56 @@
   // Electric-motor hum made with the Web Audio API — no audio files.
   //
   // The hum is a three-note chord, with its lowest note doubled. Notes come
-  // from a major pentatonic scale (A B C# E F#), where any combination
-  // sounds pleasant together. Speed picks how far up
-  // the scale the chord sits: 0 → MAX_SPEED covers 13 scale steps, about
-  // two and a half octaves, so the chord climbs as you accelerate and falls as
-  // you brake. The pitch slides smoothly from one step's notes to the
-  // next rather than jumping, like the rising whine of an electric motor.
+  // from the A Mixolydian scale (A B C# D E F# G — a major scale with a
+  // flattened seventh, which gives it a slightly bluesy, unresolved colour).
+  // The chord is every other note of the scale, so it is always one of the
+  // scale's own triads. Speed picks how far up the scale the chord sits:
+  // 0 → MAX_SPEED covers 18 scale steps, about two and a half octaves, so
+  // the chord climbs as you accelerate and falls as you brake. The pitch
+  // slides smoothly from one step's notes to the next rather than jumping,
+  // like the rising whine of an electric motor.
+  //
+  // Sound is OFF until the player turns it on with the SND button (top
+  // right). The choice is remembered for next time.
   const HUM_BASE_HZ   = 27.5;                // A0 — lowest chord note at standstill
-  const HUM_SCALE     = [0, 2, 4, 7, 9];     // major pentatonic, in semitones
-  const HUM_STEPS     = 13;                  // scale steps across the speed range
+  const HUM_SCALE     = [0, 2, 4, 5, 7, 9, 10];   // Mixolydian, in semitones
+  const HUM_STEPS     = 18;                  // scale steps across the speed range
   const HUM_CHORD     = [0, 2, 4];           // chord = every other scale note
   const HUM_VOLUME    = 0.22;                // master level at full speed
-  const humFreq = (k) =>
-    HUM_BASE_HZ * Math.pow(2, (12 * Math.floor(k / 5) + HUM_SCALE[k % 5]) / 12);
+  const humFreq = (k) => {
+    const n = HUM_SCALE.length;
+    return HUM_BASE_HZ * Math.pow(2, (12 * Math.floor(k / n) + HUM_SCALE[k % n]) / 12);
+  };
+  let soundOn = false;
+  try { soundOn = localStorage.getItem("infiniracer.sound") === "on"; } catch {}
+  const soundBtn = document.getElementById("sound-btn");
+  function paintSoundBtn() {
+    soundBtn.textContent = soundOn ? "SND ON" : "SND OFF";
+    soundBtn.classList.toggle("on", soundOn);
+    soundBtn.setAttribute("aria-pressed", soundOn ? "true" : "false");
+  }
+  paintSoundBtn();
+  // pointerdown is stopped so tapping the button on the start screen
+  // doesn't also start the game; the toggle itself happens on click, which
+  // every browser accepts as a gesture that may start audio.
+  soundBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
+  soundBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    soundOn = !soundOn;
+    try { localStorage.setItem("infiniracer.sound", soundOn ? "on" : "off"); } catch {}
+    paintSoundBtn();
+    if (soundOn) audioWake();
+    else if (audio.ctx) {
+      audio.master.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.03);
+      const ac = audio.ctx;
+      setTimeout(() => { if (!soundOn) ac.suspend().catch(() => {}); }, 200);
+    }
+    soundBtn.blur();   // so Space / Enter during play don't re-toggle it
+  });
   const audio = { ctx: null, master: null, filter: null, voices: [] };
 
   function audioWake() {
+    if (!soundOn) return;
     if (audio.ctx) {
       if (audio.ctx.state === "suspended") audio.ctx.resume().catch(() => {});
       return;
@@ -2202,9 +2236,10 @@
     // Cassette "wow and flutter": a worn tape deck never runs at a perfectly
     // steady speed, so everything on the tape drifts in pitch together.
     // Three slow oscillators (LFOs) bend the detune of every voice at once:
-    // two at unrelated slow rates for the wandering wow, one faster and
-    // shallower for the flutter. [rate in Hz, depth in cents]
-    for (const [hz, cents] of [[0.47, 16], [1.13, 8], [6.9, 3.5]]) {
+    // two at unrelated slow rates for the wandering wow (together up to
+    // about half a semitone either way), one faster and shallower for the
+    // flutter. [rate in Hz, depth in cents]
+    for (const [hz, cents] of [[0.47, 34], [1.13, 17], [6.9, 6]]) {
       const lfo = ac.createOscillator();
       const depth = ac.createGain();
       lfo.frequency.value = hz;
@@ -2245,16 +2280,20 @@
       let f = Math.pow(2, lo + (hi - lo) * e);
       v.osc.frequency.setTargetAtTime(f, now, 0.04);
     }
-    // Tape sag: now and then the "tape" drags for about half a second and
-    // the pitch dips by up to a third of a semitone before recovering. Time
-    // is cut into 3.7 s slots; roughly one in three has a dip.
+    // Tape stretch: every so often the "tape" drags for about a second and
+    // the pitch sinks by half a semitone to a full semitone before pulling
+    // back up. Time is cut into 3.1 s slots; roughly two in five stretch.
     {
-      const slot = Math.floor(now / 3.7);
-      const sf   = (now / 3.7 - slot) * 3.7;          // seconds into the slot
+      const SLOT = 3.1, LEN = 1.0;
+      const slot = Math.floor(now / SLOT);
+      const sf   = now - slot * SLOT;                  // seconds into the slot
       let sag = 0;
-      if (hash01(slot * 5.31 + 2.2) < 0.34 && sf < 0.55) {
-        const b = Math.sin(Math.PI * sf / 0.55);
-        sag = -(14 + 20 * hash01(slot * 1.7 + 9.4)) * b * b;
+      if (hash01(slot * 5.31 + 2.2) < 0.4 && sf < LEN) {
+        // Fast drop, slow recovery — the shape of a tape catching and
+        // then getting back up to speed.
+        const x = sf / LEN;
+        const b = x < 0.3 ? x / 0.3 : 1 - (x - 0.3) / 0.7;
+        sag = -(50 + 50 * hash01(slot * 1.7 + 9.4)) * b * b * (3 - 2 * b);
       }
       for (const v of audio.voices) v.osc.detune.setTargetAtTime(v.cents + sag, now, 0.03);
     }
@@ -2263,7 +2302,7 @@
 
     // Silent on the start screen and during the crash; otherwise a quiet
     // idle hum that swells with speed and a touch more under throttle.
-    const live = started && !explosion.active;
+    const live = soundOn && started && !explosion.active;
     const vol = live
       ? HUM_VOLUME * (0.22 + 0.68 * ratio + 0.10 * input.throttle)
       : 0;
@@ -2281,7 +2320,7 @@
     if (pageVisible) last = performance.now();
     // No hum from a background tab.
     if (audio.ctx) {
-      if (pageVisible) audio.ctx.resume().catch(() => {});
+      if (pageVisible && soundOn) audio.ctx.resume().catch(() => {});
       else audio.ctx.suspend().catch(() => {});
     }
   });

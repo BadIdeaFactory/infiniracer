@@ -455,3 +455,31 @@ body.touch .overlay .hint { font-size: 15px; }
   .overlay .hint { margin-top: 0; font-size: 16px; letter-spacing: 0.25em; line-height: 1.8; }
   body.touch .overlay .hint { font-size: 16px; }
 }
+
+/* Sound toggle, top right. Sits above the start overlay (z-index 20) so
+   sound can be switched on before the first race. */
+#sound-btn {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 25;
+  padding: 9px 10px;
+  border: 1px solid var(--dim);
+  border-radius: 2px;
+  background: rgba(4, 6, 10, 0.55);
+  color: var(--dim);
+  font-family: "Press Start 2P", monospace;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#sound-btn.on {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  text-shadow: 0 0 8px var(--cyan);
+  box-shadow: 0 0 10px rgba(92, 240, 255, 0.45);
+}
