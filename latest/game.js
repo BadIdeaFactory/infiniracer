@@ -816,6 +816,7 @@
       if (dLong * dLong + dLat * dLat > POWERUP_RADIUS * POWERUP_RADIUS) continue;
       pu.taken = true;
       car.boostT = BOOST_DURATION;
+      sfxPickup();
       break;
     }
 
@@ -982,6 +983,7 @@
 
     car.speed = 0;
     car.rumble = 0;
+    sfxCrash();
   }
 
   // Wipe the world geometry, scenery + pickup state, and put the car back
@@ -2227,6 +2229,32 @@
     audio.filter.Q.value = 0.7;
     audio.filter.connect(audio.master);
     audio.master.connect(ac.destination);
+    // Sound effects get their own output level, separate from the hum's
+    // (the hum is faded to silence during a crash; the crash sound isn't).
+    audio.sfx = ac.createGain();
+    audio.sfx.gain.value = 1;
+    audio.sfx.connect(ac.destination);
+    // Two seconds of white noise, reused by the crash sound.
+    audio.noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+    {
+      const d = audio.noise.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    // Shield pad: a soft D major chord (A3, D4, F#4) that is always running
+    // but silent; updateAudio fades it in while the shield is active.
+    audio.pad = ac.createGain();
+    audio.pad.gain.value = 0;
+    audio.pad.connect(audio.sfx);
+    for (const [hz, type, level] of [[220, "sine", 1], [293.66, "triangle", 0.7], [369.99, "sine", 0.55]]) {
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = type;
+      osc.frequency.value = hz;
+      g.gain.value = level;
+      osc.connect(g);
+      g.connect(audio.pad);
+      osc.start();
+    }
     // [chord slot (-1 = doubles the lowest note), waveform, level, detune
     // in cents]. The paired, slightly detuned oscillators beat slowly
     // against each other, which is what makes it a hum rather than a flat
@@ -2275,6 +2303,102 @@
   // itself arrives as pointerdown, which is too early there).
   for (const ev of ["pointerup", "touchend", "click"]) {
     window.addEventListener(ev, audioWake, { passive: true });
+  }
+
+  // ── One-shot sound effects ──
+  const sfxReady = () => soundOn && audio.ctx && audio.ctx.state === "running";
+
+  // Shield pickup: a quick rising fanfare up a D major chord — D5, F#5, A5,
+  // then a held D6 with a sparkle an octave above it.
+  function sfxPickup() {
+    if (!sfxReady()) return;
+    const ac = audio.ctx, t0 = ac.currentTime;
+    const NOTES = [587.33, 739.99, 880.00, 1174.66];
+    NOTES.forEach((hz, i) => {
+      const last = i === NOTES.length - 1;
+      const t = t0 + i * 0.075;
+      const len = last ? 0.7 : 0.22;
+      for (const [mul, type, level] of last
+          ? [[1, "triangle", 0.20], [2, "sine", 0.07], [1.5, "sine", 0.05]]
+          : [[1, "triangle", 0.17], [2, "sine", 0.04]]) {
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = type;
+        osc.frequency.value = hz * mul;
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(level, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0005, t + len);
+        osc.connect(g);
+        g.connect(audio.sfx);
+        osc.start(t);
+        osc.stop(t + len + 0.05);
+      }
+    });
+  }
+
+  // Crash: one boom per shockwave ring. The explosion animation sends out
+  // five rings at set moments in its first half second (white, yellow,
+  // amber, red, cyan); each ring gets a thump (a sine dropping in pitch)
+  // and a burst of noise that starts when the ring starts and dies away
+  // over the time the ring takes to expand. Later rings are smaller, so
+  // their booms are quieter and duller. A low rumble runs underneath for
+  // the length of the whole animation. The explosion clock runs in real
+  // time, the same as the audio clock, so the two stay together.
+  function sfxCrash() {
+    if (!sfxReady()) return;
+    const ac = audio.ctx, t0 = ac.currentTime;
+    const rings = explosion.shockwaves;
+    rings.forEach((sw, i) => {
+      const t = t0 + sw.startT;
+      const k = 1 - i / rings.length;          // 1 for the first ring → 0.2 for the last
+      // Thump.
+      const osc = ac.createOscillator();
+      const og = ac.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(70 + 90 * k, t);
+      osc.frequency.exponentialRampToValueAtTime(32, t + 0.35 * sw.dur);
+      og.gain.setValueAtTime(0, t);
+      og.gain.linearRampToValueAtTime(0.40 * k, t + 0.006);
+      og.gain.exponentialRampToValueAtTime(0.0005, t + 0.6 * sw.dur);
+      osc.connect(og);
+      og.connect(audio.sfx);
+      osc.start(t);
+      osc.stop(t + sw.dur);
+      // Noise burst, low-passed; the filter closes as the ring expands.
+      const src = ac.createBufferSource();
+      const lp = ac.createBiquadFilter();
+      const ng = ac.createGain();
+      src.buffer = audio.noise;
+      lp.type = "lowpass";
+      lp.frequency.setValueAtTime(900 + 4200 * k, t);
+      lp.frequency.exponentialRampToValueAtTime(180, t + sw.dur);
+      ng.gain.setValueAtTime(0, t);
+      ng.gain.linearRampToValueAtTime(0.23 * k, t + 0.004);
+      ng.gain.exponentialRampToValueAtTime(0.0005, t + sw.dur);
+      src.connect(lp);
+      lp.connect(ng);
+      ng.connect(audio.sfx);
+      src.start(t, Math.random());
+      src.stop(t + sw.dur + 0.05);
+    });
+    // Rumble tail under the whole animation.
+    {
+      const dur = Math.min(1.95, explosion.duration);
+      const src = ac.createBufferSource();
+      const lp = ac.createBiquadFilter();
+      const g = ac.createGain();
+      src.buffer = audio.noise;
+      lp.type = "lowpass";
+      lp.frequency.value = 140;
+      g.gain.setValueAtTime(0, t0);
+      g.gain.linearRampToValueAtTime(0.36, t0 + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0005, t0 + dur);
+      src.connect(lp);
+      lp.connect(g);
+      g.connect(audio.sfx);
+      src.start(t0);
+      src.stop(t0 + dur);
+    }
   }
 
   // Called every frame: retune the chord to the current speed and set the
@@ -2342,6 +2466,19 @@
       ? HUM_VOLUME * (0.22 + 0.68 * ratio + 0.10 * input.throttle)
       : 0;
     audio.master.gain.setTargetAtTime(vol, now, live ? 0.12 : 0.05);
+
+    // Shield pad: while the shield is active, a soft chord swells and fades
+    // in time with the magenta rings around the car, which breathe on
+    // sin(phase × 8) — about 1.3 times a second. It fades out over the
+    // shield's last second.
+    {
+      const shield = live && car.boostT > 0;
+      const breathe = 0.5 + 0.5 * Math.sin(phase * 8);
+      const level = shield
+        ? 0.075 * (0.35 + 0.65 * breathe) * Math.min(1, car.boostT / 1.0)
+        : 0;
+      audio.pad.gain.setTargetAtTime(level, now, 0.05);
+    }
   }
 
   let pageVisible = !document.hidden;

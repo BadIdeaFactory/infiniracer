@@ -32,23 +32,25 @@
 
     <section class="versions">
 
-      <!-- v040 (current) -->
-      <article class="ver acc-2">
+      <!-- v041 (current) -->
+      <article class="ver acc-4">
         <div class="ver-header">
           <div>
-            <div class="ver-no">V040</div>
-            <div class="ver-tag">★ scrape note an octave lower, pulsing with the edge spikes ★</div>
+            <div class="ver-no">V041</div>
+            <div class="ver-tag">★ sounds for the shield pickup and the crash ★</div>
           </div>
-          <a class="ver-play" href="v040/">▶ PLAY V040</a>
+          <a class="ver-play" href="v041/">▶ PLAY V041</a>
         </div>
         <div class="step">
           <h3>PROMPT</h3>
-          <blockquote>ok make the sound when you hit the side an octave lower and make it pulse in time to the pulse of the side spikes (the lines that come out of the sides)</blockquote>
+          <blockquote>ok let's add a sound effect for grabbing the hexagon – it should be celebratory and there should be a gentle pulsing in the background while it is active - also add a sound effect for crashing
+  which should pulse to the explosion animation</blockquote>
           <h3>CHANGES</h3>
           <ul>
-            <li><strong>An octave lower.</strong> The scrape note now starts two octaves above the chord's lowest note, not three: 147 Hz at a standstill and 330 Hz at top speed. It still shifts up by a tone, a major third and a fifth as you get closer to the edge</li>
-            <li><strong>Pulses with the spikes.</strong> Each edge spike's length follows a sine wave of time and its position along the track. The scrape note's volume now follows that same wave, read at the spike right beside the car, and swings between 15 % and 100 %</li>
-            <li>At a standstill that is about one pulse a second. The wave is laid out along the track, so the faster you pass the spikes the faster they and the note pulse, up to about six times a second at top speed</li>
+            <li><strong>Pickup fanfare.</strong> Grabbing the hexagon plays a quick rising run up a D major chord, D5 F#5 A5, landing on a held D6 with a sparkle above it. It lasts about a second</li>
+            <li><strong>Shield pad.</strong> While the shield is active a soft D major chord (A3 D4 F#4) swells and fades in time with the magenta rings around the car, about 1.3 times a second, and fades out over the shield's last second</li>
+            <li><strong>Crash.</strong> The explosion animation sends out five shockwave rings in its first half second. Each ring gets a boom, a low thump plus a burst of noise, that starts when the ring starts and dies away as the ring expands. Later rings are smaller, so their booms are quieter and duller. A low rumble runs underneath for about two seconds. Time-outs use the same sound, because they use the same explosion</li>
+            <li>All three respect the SND button and are made with the Web Audio API, with no audio files</li>
           </ul>
         </div>
       </article>
