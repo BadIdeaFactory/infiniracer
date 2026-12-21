@@ -856,6 +856,7 @@
           race.stage++;
           race.timeLeft = STAGES[race.stage].duration + carryover;
           race.cpFlashT = CP_FLASH_DURATION;
+          sfxCheckpoint();
         } else {
           // Chequered flag. Lock the final score (base + bonus).
           race.finished = true;
@@ -2363,6 +2364,49 @@
       g.connect(lp);
       osc.start(t);
       osc.stop(t0 + LEN + 0.05);
+    }
+  }
+
+  // Checkpoint: two notes that follow the way the word is said. "Check" is
+  // the stressed syllable and ends on a hard k, so the first note is the
+  // higher one (A4) and is cut short. "Point" is lower and longer, so the
+  // second note drops a fifth to D4, the home note of the hum, and rings
+  // on. Square and triangle waves keep it in the 8-bit family.
+  function sfxCheckpoint() {
+    if (!sfxReady()) return;
+    const ac = audio.ctx, t0 = ac.currentTime;
+    const lp = ac.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 2600;
+    const out = ac.createGain();
+    out.gain.value = 0.11;
+    lp.connect(out);
+    out.connect(audio.sfx);
+    // [Hz, start, held for, fade time]
+    const NOTES = [
+      [440.00, 0.00, 0.09, 0.03],   // "check" – A4, clipped
+      [293.66, 0.17, 0.10, 0.55],   // "point" – D4, left to ring
+    ];
+    for (const [hz, start, hold, fade] of NOTES) {
+      const t = t0 + start;
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(1, t + 0.006);
+      g.gain.setValueAtTime(1, t + hold);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + hold + fade);
+      g.connect(lp);
+      for (const [type, level, cents] of [["square", 0.45, -4], ["triangle", 1.0, 4]]) {
+        const osc = ac.createOscillator();
+        const v = ac.createGain();
+        osc.type = type;
+        osc.frequency.value = hz;
+        osc.detune.value = cents;
+        v.gain.value = level;
+        osc.connect(v);
+        v.connect(g);
+        osc.start(t);
+        osc.stop(t + hold + fade + 0.05);
+      }
     }
   }
 
