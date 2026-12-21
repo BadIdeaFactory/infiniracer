@@ -866,6 +866,7 @@
           race.finalScore = race.finalBaseScore + race.finalBonus;
           race.cpFlashT = 0; // the finish overlay takes over instead
           ghostFinish();
+          sfxFinish();
           if (race.finalScore > bestScore) {
             bestScore = race.finalScore;
             bestScoreDirty = true;
@@ -2407,6 +2408,58 @@
         osc.start(t);
         osc.stop(t + hold + fade + 0.05);
       }
+    }
+  }
+
+  // Finish: a four-bar jig, voiced like an 8-bit console. A jig is in 6/8,
+  // so each bar is two groups of three quick notes. The tune is in D
+  // Mixolydian, the scale the hum uses: its second bar sits on a C chord,
+  // which gives the folk-tune flavour, and it comes home to a long D.
+  // A square wave plays the tune and a triangle wave plays one bass note
+  // per group of three.
+  const JIG_STEP = 0.135;   // seconds per quick note – about 148 beats a minute
+  // MIDI note numbers, one per quick note. 0 holds the previous note.
+  const JIG_TUNE = [
+    78, 81, 78,  74, 78, 81,    // F#5 A5 F#5 | D5 F#5 A5   over D
+    79, 76, 72,  76, 79, 76,    // G5 E5 C5   | E5 G5 E5    over C
+    78, 81, 86,  81, 78, 74,    // F#5 A5 D6  | A5 F#5 D5   over D
+    76, 78, 76,  74,  0,  0,    // E5 F#5 E5  | D5 held     over A, then D
+  ];
+  const JIG_BASS = [50, 50, 48, 48, 50, 45, 45, 50];   // D3 D3 C3 C3 D3 A2 A2 D3
+  function sfxFinish() {
+    if (!sfxReady()) return;
+    const ac = audio.ctx, t0 = ac.currentTime + 0.05;
+    const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+    const out = ac.createGain();
+    out.gain.value = 0.10;
+    out.connect(audio.sfx);
+    function note(type, midi, start, len, level, ring) {
+      const t = t0 + start;
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = type;
+      osc.frequency.value = hz(midi);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(level, t + 0.005);
+      g.gain.setValueAtTime(level * 0.8, t + len * 0.75);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + len + ring);
+      osc.connect(g);
+      g.connect(out);
+      osc.start(t);
+      osc.stop(t + len + ring + 0.05);
+    }
+    for (let i = 0; i < JIG_TUNE.length; i++) {
+      if (!JIG_TUNE[i]) continue;
+      let steps = 1;
+      while (JIG_TUNE[i + steps] === 0) steps++;
+      const last = i + steps >= JIG_TUNE.length;
+      // The first note of each group of three is a little louder – the lilt.
+      const level = i % 3 === 0 ? 1.0 : 0.72;
+      note("square", JIG_TUNE[i], i * JIG_STEP, steps * JIG_STEP * 0.85, level, last ? 0.5 : 0.03);
+    }
+    for (let i = 0; i < JIG_BASS.length; i++) {
+      const last = i === JIG_BASS.length - 1;
+      note("triangle", JIG_BASS[i], i * 3 * JIG_STEP, 3 * JIG_STEP * 0.8, 1.5, last ? 0.5 : 0.04);
     }
   }
 
