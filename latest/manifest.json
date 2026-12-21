@@ -1,0 +1,11 @@
+{
+  "name": "Infini Racer",
+  "short_name": "Infini Racer",
+  "description": "A top-down vector racer in the style of late-70s arcade games. Race three stages against the clock on each track, and grab shield pickups so the track edges push you back harder. Play with the keyboard or the on-screen joystick.",
+  "icons": [{ "src": "/icon.png", "sizes": "512x512" }],
+  "screenshots": [{ "src": "/banner.png", "sizes": "1280x720", "label": "The start of track 01" }],
+  "sizing": { "width": 800, "height": 600, "minWidth": 320, "minHeight": 400 },
+  "categories": ["games"],
+  "background_color": "#04060a",
+  "theme_color": "#5cf0ff"
+}

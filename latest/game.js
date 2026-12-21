@@ -99,6 +99,9 @@
 
   function updateStickGeom() {
     stick.r  = Math.max(56, Math.min(96, H * 0.075));
+    // In a short frame (a small web tile) use a tighter pad so the joystick
+    // doesn't sit on top of the car, which is drawn at the centre.
+    const pad = H < 520 ? 44 : 80;
     document.body.classList.toggle("touch", isTouch);
     if (isTouch) {
       const margin = Math.max(28, W * 0.08);
@@ -108,14 +111,14 @@
       const br = Math.round(stick.r * 0.8);    // brake button radius
       brakeBtn.style.width = brakeBtn.style.height = (br * 2) + "px";
       brakeBtn.style.left = ((stickSide === "right" ? nearX : farX) - br) + "px";
-      brakeBtn.style.top  = (H - stick.r - 80 - br) + "px";
+      brakeBtn.style.top  = (H - stick.r - pad - br) + "px";
     } else {
       stick.cx = W / 2;
     }
     // Sit the joystick clear of the bottom edge so the BRAKE / STEER labels
     // fit and we don't fight iOS / Android system gestures (swipe-up, etc).
     // Pad = stick radius + label height + ~50px gesture safe area.
-    stick.cy = H - stick.r - 80;
+    stick.cy = H - stick.r - pad;
     _stickLabels = null; // re-bake on next draw (accounts for dpr change)
   }
   function pointInStickZone(px, py) {
@@ -669,7 +672,10 @@
     return _ghostPose;
   }
 
-  let bestScore = parseFloat(localStorage.getItem("infiniracer.bestScore") || "0") || 0;
+  // Storage can be unavailable inside a sandboxed frame such as a web tile,
+  // so never let the read stop the game.
+  let bestScore = 0;
+  try { bestScore = parseFloat(localStorage.getItem("infiniracer.bestScore") || "0") || 0; } catch {}
   let bestScoreDirty = false;
   const fmt = (n) => Math.floor(n).toLocaleString("en-US");
   function saveBestScore() {

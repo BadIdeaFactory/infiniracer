@@ -1,3 +1,20 @@
+/* Fonts are bundled (SIL Open Font License) so the game makes no network
+   requests – needed to run as a sandboxed web tile. */
+@font-face {
+  font-family: "Press Start 2P";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/press-start-2p.woff2") format("woff2");
+}
+@font-face {
+  font-family: "VT323";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/vt323.woff2") format("woff2");
+}
+
 :root {
   --bg: #04060a;
   --fg: #e8fffb;
@@ -525,4 +542,42 @@ body.xhair .overlay { cursor: none; }
 }
 @media (max-width: 520px) and (orientation: portrait) {
   .overlay .ghost-note { margin-top: 0; }
+}
+
+/* Short frames – a web tile host may give the game far less height than a
+   browser tab or an upright phone. Keep the whole start screen, including
+   the "begin" line, inside the frame. This block comes last so it also
+   wins over the upright-phone layout when a frame is both narrow and short. */
+@media (max-height: 540px) {
+  .overlay { padding: 0 12px; justify-content: center; }
+  .overlay .title { font-size: min(8.5vw, 11vh); line-height: 1; letter-spacing: 0.18em; }
+  .overlay .title .g1,
+  .overlay .title .g2 { display: inline; }
+  .overlay .title .g2 { margin-left: 0.18em; }
+  .overlay .sub { margin-top: 8px; font-size: 10px; }
+  .overlay .ctrls { margin: 12px 0 4px; font-size: 11px; }
+  .overlay .ctrl-row { padding: 2px 0; }
+  .overlay .ctrls-or { margin-top: 6px; font-size: 9px; }
+  .overlay kbd { min-width: 24px; padding: 2px 6px; font-size: 10px; }
+  body.touch .overlay .ctrls-touch { font-size: 11px; letter-spacing: 0.22em; line-height: 1.7; }
+  .overlay .pickup-hint { display: none; }
+  .overlay .race-rules { margin-top: 12px; padding: 0; font-size: 8px; letter-spacing: 0.18em; line-height: 1.8; }
+  .overlay .ghost-note { margin-top: 6px; }
+  .overlay .hint,
+  body.touch .overlay .hint { margin-top: 12px; font-size: 11px; letter-spacing: 0.25em; line-height: 1.6; }
+}
+/* The SPD / DST / BST / FPS readout runs into the centre timer in a frame
+   that is both narrow and short, so drop it there. */
+@media (max-width: 520px) and (max-height: 540px) {
+  #hud { display: none; }
+}
+
+/* Narrow frames and phones: keep the track name and the stage boxes on one
+   line each, and start the header below the SND button so a long track
+   name doesn't run underneath it. */
+#track-label,
+#stage-pips { white-space: nowrap; }
+@media (max-width: 420px) {
+  #top-display { top: 46px; }
+  #track-label { letter-spacing: 0.2em; }
 }
