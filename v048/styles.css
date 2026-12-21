@@ -533,7 +533,9 @@ body.xhair .overlay { cursor: none; }
 body.auto .auto-only { display: inline; }
 body.auto p.auto-only { display: block; }
 body.auto .manual-only,
-body.auto .overlay .ctrl-throttle { display: none; }
+body.auto .overlay .ctrl-throttle,
+body.auto #brake-btn,
+body.auto #swap-btn { display: none; }
 .overlay .ctrls-auto {
   margin-top: 10px;
   font-size: 10px;
@@ -544,13 +546,16 @@ body.auto .overlay .ctrl-throttle { display: none; }
 .steer-btn {
   display: none;
   position: fixed;
+  bottom: max(28px, 6vh);
   z-index: 12;
+  width: clamp(84px, 13vw, 132px);
+  height: clamp(84px, 13vw, 132px);
   padding: 0;
   border: 2px solid var(--cyan);
   border-radius: 50%;
   background: rgba(92, 240, 255, 0.05);
   color: var(--cyan);
-  font-size: clamp(22px, 3.2vw, 34px);
+  font-size: clamp(26px, 4vw, 40px);
   line-height: 1;
   text-shadow: 0 0 10px var(--cyan);
   box-shadow: 0 0 12px rgba(92, 240, 255, 0.5), inset 0 0 14px rgba(92, 240, 255, 0.2);
@@ -562,7 +567,8 @@ body.auto .overlay .ctrl-throttle { display: none; }
   -webkit-tap-highlight-color: transparent;
 }
 body.auto .steer-btn { display: block; }
-/* Size and position are set in game.js, next to the BRAKE button's. */
+#left-btn  { left:  max(24px, 6vw); }
+#right-btn { right: max(24px, 6vw); }
 .steer-btn.held {
   opacity: 1;
   background: rgba(92, 240, 255, 0.28);
