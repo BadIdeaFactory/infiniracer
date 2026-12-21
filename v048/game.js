@@ -94,8 +94,9 @@
   let stickSide = "right";
   try { if (localStorage.getItem("infiniracer.stickSide") === "left") stickSide = "left"; } catch {}
   let touchBrake = 0;
-  // ── Experiment (v048): the car accelerates by itself and two on-screen
-  // buttons, LEFT and RIGHT, replace the joystick. Holding both brakes.
+  // ── Experiment (v048): the car accelerates by itself and two
+  // on-screen buttons, LEFT and RIGHT, sit where the joystick was. On touch
+  // screens the BRAKE button stays opposite them and SWAP changes sides.
   // The joystick code is kept but switched off, so setting this to false
   // brings the old controls back.
   const AUTO_THROTTLE = true;
@@ -133,6 +134,18 @@
       brakeBtn.style.top  = (H - stick.r - 80 - br) + "px";
     } else {
       stick.cx = W / 2;
+    }
+    if (AUTO_THROTTLE) {
+      // The two steering buttons sit side by side, centred on the spot the
+      // joystick used to occupy.
+      const d = Math.round(stick.r * 1.15), gap = 12;
+      const top = (H - stick.r - 80 - d / 2) + "px";
+      const lb = document.getElementById("left-btn");
+      const rb = document.getElementById("right-btn");
+      lb.style.width = lb.style.height = rb.style.width = rb.style.height = d + "px";
+      lb.style.top = rb.style.top = top;
+      lb.style.left = (stick.cx - gap / 2 - d) + "px";
+      rb.style.left = (stick.cx + gap / 2) + "px";
     }
     // Sit the joystick clear of the bottom edge so the BRAKE / STEER labels
     // fit and we don't fight iOS / Android system gestures (swipe-up, etc).
@@ -230,11 +243,9 @@
     input.left     = Math.max(kL, Math.max(0, -sxd));
     input.right    = Math.max(kR, Math.max(0,  sxd));
     if (AUTO_THROTTLE) {
-      // Both buttons together is the brake, and then neither steers.
-      const both = steerBtn.left && steerBtn.right;
-      input.brake    = Math.max(kB, both ? 1 : 0);
-      input.left     = Math.max(kL, both ? 0 : steerBtn.left);
-      input.right    = Math.max(kR, both ? 0 : steerBtn.right);
+      input.brake    = Math.max(kB, touchBrake);
+      input.left     = Math.max(kL, steerBtn.left);
+      input.right    = Math.max(kR, steerBtn.right);
       input.throttle = input.brake > 0 ? 0 : 1;
     }
   }
