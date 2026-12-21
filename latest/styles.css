@@ -514,3 +514,15 @@ body.xhair .overlay { cursor: none; }
 }
 #xhair::before { left: -11px; top: 0; width: 23px; height: 1px; }
 #xhair::after  { left: 0; top: -11px; width: 1px; height: 23px; }
+
+/* Start-screen line explaining the ghost. Same type as the rules line
+   above it, in the ghost's pale colour. */
+.overlay .ghost-note {
+  margin-top: 8px;
+  color: var(--fg);
+  text-shadow: 0 0 8px var(--fg);
+  opacity: 0.6;
+}
+@media (max-width: 520px) and (orientation: portrait) {
+  .overlay .ghost-note { margin-top: 0; }
+}
