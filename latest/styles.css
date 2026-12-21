@@ -483,3 +483,34 @@ body.touch .overlay .hint { font-size: 15px; }
   text-shadow: 0 0 8px var(--cyan);
   box-shadow: 0 0 10px rgba(92, 240, 255, 0.45);
 }
+
+/* Cross-hair cursor that fades out when the mouse or trackpad rests.
+   game.js adds body.xhair on the first mouse movement, so the system
+   cursor stays if the script never runs. */
+body.xhair,
+body.xhair canvas,
+body.xhair .overlay { cursor: none; }
+#xhair {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  z-index: 40;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+#xhair.on {
+  opacity: 0.9;
+  transition: opacity 0.12s ease;
+}
+#xhair::before,
+#xhair::after {
+  content: "";
+  position: absolute;
+  background: var(--fg);
+  box-shadow: 0 0 4px var(--cyan);
+}
+#xhair::before { left: -11px; top: 0; width: 23px; height: 1px; }
+#xhair::after  { left: 0; top: -11px; width: 1px; height: 23px; }

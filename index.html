@@ -32,25 +32,25 @@
 
     <section class="versions">
 
-      <!-- v043 (current) -->
-      <article class="ver acc-3">
+      <!-- v044 (current) -->
+      <article class="ver acc-2">
         <div class="ver-header">
           <div>
-            <div class="ver-no">V043</div>
-            <div class="ver-tag">★ lower, quieter pickup + a more 8-bit crash ★</div>
+            <div class="ver-no">V044</div>
+            <div class="ver-tag">★ cross-hair cursor fades when the pointer rests ★</div>
           </div>
-          <a class="ver-play" href="v043/">▶ PLAY V043</a>
+          <a class="ver-play" href="v044/">▶ PLAY V044</a>
         </div>
         <div class="step">
           <h3>PROMPT</h3>
-          <blockquote>ok make the pickup sound slightly lower and slightly quiter and the explosion sound a bit more 8-bit</blockquote>
+          <blockquote>the cross-hair cursor on desktop should fade out on trackpad inactivity</blockquote>
           <h3>CHANGES</h3>
           <ul>
-            <li><strong>Pickup a tone lower.</strong> The swoop now runs C2 to C3 with G above it, down from D and A. C and G are both in the hum's scale. The filter sweep is a little darker to match</li>
-            <li><strong>Pickup quieter</strong>, at about three quarters of its v042 level</li>
-            <li><strong>Crash noise is 8-bit style.</strong> The smooth white noise is replaced by coarse noise like an old console's noise channel: each value is held for a dozen samples and rounded to 16 levels. It plays back slower and slower in steps, so the hiss drops in pitch</li>
-            <li><strong>Crash thumps are square waves</strong> whose pitch falls in 12 audible steps. They were sine waves with a smooth glide</li>
-            <li>The soft start, the long tail and the low triangle-wave drone from v042 are unchanged</li>
+            <li><strong>The cross-hair fades out</strong> after 2 seconds without mouse or trackpad movement. The fade takes about a second, and the cross-hair returns as soon as the pointer moves</li>
+            <li><strong>The game draws its own cross-hair.</strong> Browsers can only show or hide the system cursor, so the game hides it and draws a thin cross in its place</li>
+            <li>If the pointer has not moved since the page loaded, the system cursor disappears after 2 seconds without a fade</li>
+            <li>Buttons such as SND keep the normal hand pointer</li>
+            <li>Touch screens are unaffected</li>
           </ul>
         </div>
       </article>

@@ -2557,6 +2557,36 @@
     }
   }
 
+  // ---------------------------------------------------------------------
+  // Cross-hair cursor — the system cursor can't fade, so on first mouse or
+  // trackpad movement we hide it and draw our own, which fades out after a
+  // short spell of no movement and comes back the moment the pointer moves.
+  // Touch never triggers it.
+  // ---------------------------------------------------------------------
+  const XHAIR_IDLE_MS = 2000;
+  const xhair = document.createElement("div");
+  xhair.id = "xhair";
+  xhair.setAttribute("aria-hidden", "true");
+  document.body.appendChild(xhair);
+  function xhairHide() { xhair.classList.remove("on"); }
+  // A pointer that never moves after the page loads still gets hidden: we
+  // have no position to draw at, so the system cursor just goes.
+  let xhairTimer = isTouch ? 0 : setTimeout(() => document.body.classList.add("xhair"), XHAIR_IDLE_MS);
+  window.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
+    document.body.classList.add("xhair");
+    xhair.style.transform = `translate(${Math.round(e.clientX)}px, ${Math.round(e.clientY)}px)`;
+    clearTimeout(xhairTimer);
+    // Buttons keep the normal hand pointer.
+    if (e.target && e.target.closest && e.target.closest("button")) { xhairHide(); return; }
+    xhair.classList.add("on");
+    xhairTimer = setTimeout(xhairHide, XHAIR_IDLE_MS);
+  });
+  document.documentElement.addEventListener("pointerleave", () => {
+    clearTimeout(xhairTimer);
+    xhairHide();
+  });
+
   let pageVisible = !document.hidden;
 
   // When the tab is hidden, rAF already throttles to ~1Hz in most browsers
