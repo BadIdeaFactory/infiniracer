@@ -32,22 +32,27 @@
 
     <section class="versions">
 
-      <!-- v047 (current) -->
-      <article class="ver acc-3">
+      <!-- v048 (current) -->
+      <article class="ver acc-2">
         <div class="ver-header">
           <div>
-            <div class="ver-no">V047</div>
-            <div class="ver-tag">★ the start screen explains the ghost ★</div>
+            <div class="ver-no">V048</div>
+            <div class="ver-tag">★ experiment: auto-acceleration + left and right buttons ★</div>
           </div>
-          <a class="ver-play" href="v047/">▶ PLAY V047</a>
+          <a class="ver-play" href="v048/">▶ PLAY V048</a>
         </div>
         <div class="step">
           <h3>PROMPT</h3>
-          <blockquote>I think we need to include some text to explain that your high score is represented with a "ghost"</blockquote>
+          <blockquote>back to main - let's try an experimental version that accelerates by default and has a left and right on-screen button instead of a steering wheel</blockquote>
           <h3>CHANGES</h3>
           <ul>
-            <li><strong>A new line on the start screen</strong> reads "THE GHOST CAR IS YOUR HIGH-SCORE RUN". It sits under the rules line, above "PRESS ANY KEY TO BEGIN"</li>
-            <li>The line uses the same type as the rules, in the ghost's pale white</li>
+            <li><strong>The car accelerates by itself</strong> at full throttle from the moment the race starts. The throttle keys no longer do anything</li>
+            <li><strong>Two round buttons, ◀ and ▶, replace the joystick.</strong> They sit in the bottom corners on phones and on desktop, and work with a thumb or the mouse</li>
+            <li><strong>Holding both buttons brakes.</strong> The separate BRAKE and SWAP buttons are gone from the touch layout</li>
+            <li>The keyboard still steers with ← → or O P, and brakes with ↓ or A</li>
+            <li>The start screen lists the new controls and says the car accelerates by itself</li>
+            <li>The joystick code is still in the file behind one switch, so the old controls are easy to bring back</li>
+            <li><strong>Experiment only:</strong> v048 lives in its snapshot folder. <code>latest/</code> keeps the v047 joystick controls</li>
           </ul>
         </div>
       </article>
